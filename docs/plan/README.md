@@ -18,8 +18,8 @@ ASK      question -> embedding -> find the closest chunks -> chunks + question t
 | [2. Upload and index](phase-2-upload-and-index.md) | Documents can be searched by meaning | Built and tested, not merged |
 | [3. Answers with sources](phase-3-answers-with-sources.md) | Answers cite file and page | Built and tested, not merged |
 | [4. Angular UI](phase-4-angular-ui.md) | Upload, chat and sources in the browser | Built and tested, not merged |
-| [5. Images and agent behaviour](phase-5-images-and-agent.md) | Scanned files work; the model can choose tools | Built, in review |
-| 6. Safe to publish | Usage limits, deletion and privacy | Planned |
+| [5. Images and agent behaviour](phase-5-images-and-agent.md) | Scanned files work; the model can choose tools | Built and tested, not merged |
+| [6. Safe to publish](phase-6-safe-to-publish.md) | Usage limits, deletion and privacy | Built, in review |
 | 7. Measure and deploy | Tested accuracy, full public site | Planned |
 | 8. Showcase | README, screenshots and recording | Planned |
 
@@ -39,18 +39,12 @@ Each phase gets its own step-by-step file before work on it starts.
 
 ## Later phases
 
-### Phase 6: Safe to publish
-1. Limit files per session, and requests per IP address and per day.
-2. Treat document text as data, so instructions hidden in a file cannot expose other sessions.
-3. Delete documents and conversations automatically after 24 hours. The delete buttons were added in Phase 4.
-4. Allow browser calls only from the DocChat site.
-5. Only then add the Gemini key to the public server.
-
 ### Phase 7: Measure and deploy
 1. Write about 20 questions with known answers, including some with no answer.
 2. Record how often the right page is found and the answer is correct.
-3. Set up the production database, then deploy the backend and frontend.
-4. Check that a 50-page PDF processes within 512 MB of memory.
+3. Check that a visitor cannot fake the address header on Render, then set `VISITOR_ADDRESS_HEADER` and `ALLOWED_ORIGINS`.
+4. Set up the production database, deploy the backend and frontend, and only then add the Gemini key to the public server.
+5. Check that a 50-page PDF processes within 512 MB of memory.
 
 ### Phase 8: Showcase
 1. Add an architecture diagram, screenshots, test results and trade-offs to the README.

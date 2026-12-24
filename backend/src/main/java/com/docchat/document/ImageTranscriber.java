@@ -7,6 +7,8 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.stereotype.Component;
 import org.springframework.util.MimeType;
 
+import com.docchat.ai.GeminiBudget;
+
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
@@ -28,13 +30,16 @@ class ImageTranscriber {
             """;
 
     private final ChatClient chatClient;
+    private final GeminiBudget budget;
 
-    ImageTranscriber(ChatClient.Builder builder) {
+    ImageTranscriber(ChatClient.Builder builder, GeminiBudget budget) {
         this.chatClient = builder.build();
+        this.budget = budget;
     }
 
     /** Returns an empty text if the model gives none. */
     String transcribe(byte[] image, String type) {
+        budget.awaitPicture();
         String text = Mono.fromCallable(() -> chatClient.prompt().system(RULES)
                 .user(user -> user.text("Turn this picture into text.")
                         .media(MimeType.valueOf(type), new ByteArrayResource(image)))

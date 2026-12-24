@@ -15,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -22,6 +23,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.docchat.ai.GeminiAccess;
+import com.docchat.ai.VisitorLimits;
 
 import jakarta.annotation.PreDestroy;
 
@@ -36,23 +38,26 @@ public class DocumentService {
     private final TextExtractor extractor;
     private final DocumentIndexer indexer;
     private final GeminiAccess gemini;
+    private final VisitorLimits visitors;
     private final TransactionTemplate transaction;
     private final ApplicationEventPublisher events;
     private final ThreadPoolExecutor worker = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(MAX_WAITING), Thread.ofPlatform().name("indexer").daemon().factory());
 
     DocumentService(DocumentRepository documents, TextExtractor extractor, DocumentIndexer indexer,
-            GeminiAccess gemini, TransactionTemplate transaction, ApplicationEventPublisher events) {
+            GeminiAccess gemini, VisitorLimits visitors, TransactionTemplate transaction,
+            ApplicationEventPublisher events) {
         this.documents = documents;
         this.extractor = extractor;
         this.indexer = indexer;
         this.gemini = gemini;
+        this.visitors = visitors;
         this.transaction = transaction;
         this.events = events;
     }
 
     /** Returns as soon as the file is accepted. Its status shows when indexing has finished. */
-    UUID accept(UUID sessionId, MultipartFile upload) throws IOException {
+    UUID accept(UUID sessionId, String address, MultipartFile upload) throws IOException {
         gemini.requireConfigured();
         UUID id = UUID.randomUUID();
         String fileName = cleanName(upload.getOriginalFilename());
@@ -61,6 +66,8 @@ public class DocumentService {
         try {
             upload.transferTo(file);
             String type = extractor.detectType(file);
+            visitors.takeUpload(address, list(sessionId).stream()
+                    .filter(document -> document.status() != DocumentInfo.Status.FAILED).count());
             documents.insert(id, sessionId, fileName, type, upload.getSize());
             try {
                 worker.execute(() -> index(id, sessionId, fileName, type, file));
@@ -82,14 +89,21 @@ public class DocumentService {
         try {
             var extracted = extractor.extract(file, type);
             var chunks = indexer.split(id, sessionId, fileName, extracted.pages());
+            visitors.takeChunks(sessionId, chunks.size());
+            // Can wait a minute for Google's limit, so it must not hold a database connection.
+            var embedded = indexer.embed(chunks);
             // All or nothing: a failure part-way leaves no chunks, and none are searchable before READY.
             transaction.executeWithoutResult(tx -> {
-                indexer.store(chunks);
+                indexer.store(embedded);
                 documents.markReady(id, extracted);
             });
             log.info("Indexed document {} as {} chunks", id, chunks.size());
         } catch (DocumentException e) {
             documents.markFailed(id, e.getMessage());
+        } catch (DataAccessException e) {
+            // The full error would write the document's text to the log. This also happens if it was just deleted.
+            log.warn("Could not store document {}: {}", id, e.getClass().getSimpleName());
+            documents.markFailed(id, "The file could not be saved. Please try again.");
         } catch (Exception e) {
             log.warn("Could not index document {}", id, e);
             documents.markFailed(id, GeminiAccess.isGeminiError(e) ? GeminiAccess.visitorMessage(e)
@@ -113,10 +127,10 @@ public class DocumentService {
         });
     }
 
-    /** True if there is something to search. No document IDs means any of the session's documents. */
-    public boolean hasReady(UUID sessionId, List<UUID> documentIds) {
-        return list(sessionId).stream().anyMatch(document -> document.status() == DocumentInfo.Status.READY
-                && (documentIds.isEmpty() || documentIds.contains(document.id())));
+    /** The documents that can be searched now. No document IDs means all of the session's documents. */
+    public List<UUID> readyIds(UUID sessionId, List<UUID> documentIds) {
+        return list(sessionId).stream().filter(document -> document.status() == DocumentInfo.Status.READY)
+                .map(DocumentInfo::id).filter(id -> documentIds.isEmpty() || documentIds.contains(id)).toList();
     }
 
     /** Another session's document looks exactly like one that does not exist. */

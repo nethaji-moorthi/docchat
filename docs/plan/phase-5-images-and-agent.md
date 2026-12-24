@@ -1,6 +1,6 @@
 # Phase 5: Images and agent behaviour
 
-**Status:** built and tested on a PC; GitHub Actions still to do. [Back to the plan](README.md)
+**Status:** built and tested, not merged. [Back to the plan](README.md)
 
 **Goal:** photos and scanned pages become searchable, and the model decides for itself how to answer: list the documents, search them, search again with other words, or read a whole document. The page shows which steps it took.
 
@@ -86,7 +86,7 @@ Phase 5  question -> Gemini picks a tool -> we run it -> Gemini picks another, o
 ## Step 7: Review and save
 - [x] Check that no key or connection string is in the logs or changes
 - [x] Update the README
-- [ ] Commit and push, each after approval
+- [x] Commit and push, each after approval
 
 ## Risks
 

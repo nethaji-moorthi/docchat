@@ -136,7 +136,7 @@ class DocumentTools {
 
     private List<DocumentInfo> allowed() {
         return documents.list(sessionId).stream()
-                .filter(document -> documentIds.isEmpty() || documentIds.contains(document.id())).toList();
+                .filter(document -> documentIds.contains(document.id())).toList();
     }
 
     /** Usually one, but a visitor can upload two files with the same name. */

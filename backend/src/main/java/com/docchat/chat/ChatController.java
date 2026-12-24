@@ -19,7 +19,9 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.docchat.ai.GeminiAccess;
+import com.docchat.ai.VisitorLimits;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import reactor.core.publisher.Flux;
 
@@ -35,20 +37,24 @@ public class ChatController {
     private static final String SESSION = "X-Session-Id";
 
     private final ChatService chatService;
+    private final VisitorLimits visitors;
 
-    public ChatController(ChatService chatService) {
+    public ChatController(ChatService chatService, VisitorLimits visitors) {
         this.chatService = chatService;
+        this.visitors = visitors;
     }
 
     @PostMapping(path = "/api/chat", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<ServerSentEvent<Object>> chat(@RequestHeader(SESSION) UUID sessionId,
-            @Valid @RequestBody ChatRequest request) {
-        return toEvents(chatService.answer(sessionId, request.message(), request.documentIds()));
+            @Valid @RequestBody ChatRequest request, HttpServletRequest http) {
+        return toEvents(chatService.answer(sessionId, visitors.addressOf(http), request.message(),
+                request.documentIds()));
     }
 
     @PostMapping(path = "/api/documents/{id}/summary", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Flux<ServerSentEvent<Object>> summarise(@RequestHeader(SESSION) UUID sessionId, @PathVariable UUID id) {
-        return toEvents(chatService.summarise(sessionId, id));
+    public Flux<ServerSentEvent<Object>> summarise(@RequestHeader(SESSION) UUID sessionId, @PathVariable UUID id,
+            HttpServletRequest http) {
+        return toEvents(chatService.summarise(sessionId, visitors.addressOf(http), id));
     }
 
     @GetMapping("/api/messages")

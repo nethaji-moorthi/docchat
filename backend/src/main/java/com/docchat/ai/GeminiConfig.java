@@ -1,6 +1,7 @@
 package com.docchat.ai;
 
 import org.springframework.ai.google.genai.embedding.GoogleGenAiEmbeddingConnectionDetails;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
@@ -14,6 +15,7 @@ import com.google.genai.types.HttpOptions;
  * Uses Environment because these beans are created before @Value placeholders can be resolved.
  */
 @Configuration(proxyBeanMethods = false)
+@EnableConfigurationProperties({GeminiLimits.class, VisitorSettings.class})
 class GeminiConfig {
 
     private static final int EMBEDDING_TIMEOUT_MS = 30_000;

@@ -23,7 +23,10 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.docchat.ai.GeminiAccess;
+import com.docchat.ai.LimitReachedException;
+import com.docchat.ai.VisitorLimits;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -41,18 +44,22 @@ class DocumentController {
     private final DocumentService documents;
     private final DocumentIndexer indexer;
     private final GeminiAccess gemini;
+    private final VisitorLimits visitors;
 
-    DocumentController(DocumentService documents, DocumentIndexer indexer, GeminiAccess gemini) {
+    DocumentController(DocumentService documents, DocumentIndexer indexer, GeminiAccess gemini,
+            VisitorLimits visitors) {
         this.documents = documents;
         this.indexer = indexer;
         this.gemini = gemini;
+        this.visitors = visitors;
     }
 
     @PostMapping("/api/documents")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    Map<String, Object> upload(@RequestHeader(SESSION) UUID sessionId, @RequestParam MultipartFile file)
-            throws IOException {
-        return Map.of("id", documents.accept(sessionId, file), "status", DocumentInfo.Status.PROCESSING);
+    Map<String, Object> upload(@RequestHeader(SESSION) UUID sessionId, @RequestParam MultipartFile file,
+            HttpServletRequest http) throws IOException {
+        UUID id = documents.accept(sessionId, visitors.addressOf(http), file);
+        return Map.of("id", id, "status", DocumentInfo.Status.PROCESSING);
     }
 
     @GetMapping("/api/documents")
@@ -67,10 +74,14 @@ class DocumentController {
     }
 
     @PostMapping("/api/search")
-    List<DocumentIndexer.Match> search(@RequestHeader(SESSION) UUID sessionId, @Valid @RequestBody SearchQuery body) {
+    List<DocumentIndexer.Match> search(@RequestHeader(SESSION) UUID sessionId, @Valid @RequestBody SearchQuery body,
+            HttpServletRequest http) {
         gemini.requireConfigured();
+        visitors.takeQuestion(sessionId, visitors.addressOf(http));
         try {
-            return indexer.search(sessionId, body.query(), List.of());
+            return indexer.search(sessionId, body.query(), documents.readyIds(sessionId, List.of()));
+        } catch (LimitReachedException e) {
+            throw e;
         } catch (RuntimeException e) {
             if (!GeminiAccess.isGeminiError(e)) {
                 throw e;

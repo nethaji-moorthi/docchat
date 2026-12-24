@@ -1,19 +1,31 @@
 package com.docchat.document;
 
+import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.ai.document.Document;
+import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.ai.embedding.EmbeddingOptions;
+import org.springframework.ai.embedding.TokenCountBatchingStrategy;
+import org.springframework.ai.tokenizer.JTokkitTokenCountEstimator;
+import org.springframework.ai.tokenizer.TokenCountEstimator;
 import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
+import com.docchat.ai.GeminiAccess;
+import com.docchat.ai.GeminiBudget;
 import com.docchat.document.TextExtractor.Page;
+
+import tools.jackson.databind.json.JsonMapper;
 
 /** Splits text into chunks and keeps their embeddings in the vector store. */
 @Component
@@ -22,19 +34,35 @@ public class DocumentIndexer {
     static final int CHUNK_TOKENS = 500;
     /** Repeated between neighbours, so a sentence at a boundary keeps its context. */
     private static final int OVERLAP_TOKENS = 50;
-    /** Texts sent to Gemini in one call */
-    private static final int BATCH_SIZE = 50;
+    /** Small, so that waiting for the limit per minute happens in small steps */
+    private static final int BATCH_SIZE = 20;
+    private static final int ATTEMPTS = 4;
+    private static final Duration WAIT_AFTER_REFUSAL = Duration.ofSeconds(30);
     private static final int MAX_RESULTS = 5;
 
     public record Match(UUID documentId, String fileName, Integer page, double score, String text) {
     }
 
+    /** A chunk with the numbers that represent its meaning */
+    record Embedded(Document chunk, float[] numbers) {
+    }
+
     private final VectorStore vectorStore;
+    private final EmbeddingModel embeddingModel;
+    private final GeminiBudget budget;
+    private final JdbcTemplate jdbc;
+    private final JsonMapper json;
+    private final TokenCountEstimator tokens = new JTokkitTokenCountEstimator();
     private final TokenTextSplitter splitter = TokenTextSplitter.builder()
             .withChunkSize(CHUNK_TOKENS).withChunkOverlap(OVERLAP_TOKENS).build();
 
-    DocumentIndexer(VectorStore vectorStore) {
+    DocumentIndexer(VectorStore vectorStore, EmbeddingModel embeddingModel, GeminiBudget budget, JdbcTemplate jdbc,
+            JsonMapper json) {
         this.vectorStore = vectorStore;
+        this.embeddingModel = embeddingModel;
+        this.budget = budget;
+        this.jdbc = jdbc;
+        this.json = json;
     }
 
     /** Each page is split on its own, so every chunk belongs to exactly one page. */
@@ -51,20 +79,57 @@ public class DocumentIndexer {
         return chunks;
     }
 
-    void store(List<Document> chunks) {
+    /** Asks Gemini for the embeddings, no faster than the free limit allows. */
+    List<Embedded> embed(List<Document> chunks) {
+        budget.takeUpload(chunks.size());
+        List<Embedded> embedded = new ArrayList<>();
         for (int start = 0; start < chunks.size(); start += BATCH_SIZE) {
-            vectorStore.add(chunks.subList(start, Math.min(start + BATCH_SIZE, chunks.size())));
+            List<Document> batch = chunks.subList(start, Math.min(start + BATCH_SIZE, chunks.size()));
+            List<float[]> numbers = embedBatch(batch);
+            for (int i = 0; i < batch.size(); i++) {
+                embedded.add(new Embedded(batch.get(i), numbers.get(i)));
+            }
+        }
+        return embedded;
+    }
+
+    private List<float[]> embedBatch(List<Document> batch) {
+        int size = batch.stream().mapToInt(chunk -> tokens.estimate(chunk.getText())).sum();
+        for (int attempt = 1;; attempt++) {
+            budget.awaitEmbedding(batch.size(), size);
+            try {
+                return embeddingModel.embed(batch, EmbeddingOptions.builder().build(),
+                        new TokenCountBatchingStrategy());
+            } catch (RuntimeException e) {
+                if (attempt == ATTEMPTS || !GeminiAccess.isRateLimit(e)) {
+                    throw e;
+                }
+                budget.pause(WAIT_AFTER_REFUSAL);
+            }
         }
     }
 
-    /** The chunks closest in meaning to the question, from this session only. No document IDs means all of them. */
+    /** Writes the same columns as Spring AI's own store, which can only embed and write in one step. */
+    void store(List<Embedded> embedded) {
+        jdbc.batchUpdate("""
+                INSERT INTO vector_store (id, content, metadata, embedding) VALUES (?, ?, ?::jsonb, ?::vector)""",
+                embedded, BATCH_SIZE, (row, item) -> {
+                    row.setObject(1, UUID.fromString(item.chunk().getId()));
+                    row.setString(2, item.chunk().getText());
+                    row.setString(3, json.writeValueAsString(item.chunk().getMetadata()));
+                    row.setString(4, Arrays.toString(item.numbers()));
+                });
+    }
+
+    /** The chunks closest in meaning to the question, from these documents of this session only. */
     public List<Match> search(UUID sessionId, String question, List<UUID> documentIds) {
-        var filter = new FilterExpressionBuilder();
-        var allowed = filter.eq("sessionId", sessionId.toString());
-        if (!documentIds.isEmpty()) {
-            allowed = filter.and(allowed,
-                    filter.in("documentId", documentIds.stream().<Object>map(UUID::toString).toList()));
+        if (documentIds.isEmpty()) {
+            return List.of();
         }
+        budget.takeSearch();
+        var filter = new FilterExpressionBuilder();
+        var allowed = filter.and(filter.eq("sessionId", sessionId.toString()),
+                filter.in("documentId", documentIds.stream().<Object>map(UUID::toString).toList()));
         return vectorStore.similaritySearch(SearchRequest.builder().query(question).topK(MAX_RESULTS)
                 .filterExpression(allowed.build()).build()).stream().map(DocumentIndexer::toMatch).toList();
     }
