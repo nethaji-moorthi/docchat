@@ -4,8 +4,11 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+
+import com.docchat.document.DocumentDeleted;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -26,6 +29,23 @@ class MessageRepository {
                 INSERT INTO message (session_id, role, content, sources)
                 VALUES (?, 'USER', ?, '[]'), (?, 'ASSISTANT', ?, ?::jsonb)""")
                 .params(sessionId, question, sessionId, answer, json.writeValueAsString(sources)).update();
+    }
+
+    void deleteAll(UUID sessionId) {
+        jdbc.sql("DELETE FROM message WHERE session_id = ?").param(sessionId).update();
+    }
+
+    /** Removes the quoted passages of a deleted document, but keeps its name so the numbering still makes sense. */
+    @EventListener
+    void removePassages(DocumentDeleted deleted) {
+        String id = deleted.documentId().toString();
+        jdbc.sql("""
+                UPDATE message SET sources = (
+                    SELECT jsonb_agg(CASE WHEN source ->> 'documentId' = ? THEN source || '{"text": null}'
+                                     ELSE source END ORDER BY position)
+                    FROM jsonb_array_elements(sources) WITH ORDINALITY AS cited (source, position))
+                WHERE session_id = ? AND sources @> jsonb_build_array(jsonb_build_object('documentId', ?::text))""")
+                .params(id, deleted.sessionId(), id).update();
     }
 
     /** The latest messages, oldest first. */

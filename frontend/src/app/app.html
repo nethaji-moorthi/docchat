@@ -1,0 +1,25 @@
+<header>
+  <h1>DocChat</h1>
+  <p>Ask your documents. See where each answer came from.</p>
+</header>
+
+<div class="notice" role="status">
+  @switch (server.state()) {
+    @case ('waking') {
+      <strong>Waking the server.</strong> It sleeps when nobody is using it, and usually needs a
+      minute or two to start.
+      <progress aria-label="Waiting for the server"></progress>
+    }
+    @case ('down') {
+      <strong>The server did not start.</strong> Please try again in a few minutes.
+      <button type="button" (click)="start()">Try again</button>
+    }
+  }
+</div>
+
+@if (server.state() === 'ready') {
+  <main>
+    <app-document-panel />
+    <app-chat-panel />
+  </main>
+}

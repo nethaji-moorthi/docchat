@@ -1,0 +1,147 @@
+<section aria-labelledby="conversation-title">
+  <div class="bar">
+    <h2 id="conversation-title">Conversation</h2>
+    <button
+      type="button"
+      [disabled]="chat.busy() || !chat.exchanges().length"
+      (click)="startAgain()"
+    >
+      New chat
+    </button>
+  </div>
+  @if (chat.problem() && chat.exchanges().length) {
+    <p class="problem" role="alert">{{ chat.problem() }}</p>
+  }
+  <div
+    #log
+    class="log"
+    tabindex="0"
+    role="region"
+    aria-label="Questions and answers"
+    (scroll)="onScroll()"
+  >
+    @for (exchange of chat.exchanges(); track exchange.id) {
+      <article>
+        <h3>{{ exchange.question }}</h3>
+        <app-answer-text
+          [text]="exchange.answer"
+          [sources]="exchange.sources"
+          (opened)="open($event)"
+        />
+
+        @if (exchange.sources.length) {
+          <h4>Sources</h4>
+          <ol class="sources">
+            @for (source of exchange.sources; track source.number) {
+              <li>
+                @if (source.text) {
+                  <button type="button" class="link" (click)="open(source)">
+                    {{ placeOf(source) }}
+                  </button>
+                } @else {
+                  <span class="muted">{{ placeOf(source) }} (deleted)</span>
+                }
+              </li>
+            }
+          </ol>
+        }
+
+        @switch (exchange.state) {
+          @case ('streaming') {
+            @if (!exchange.answer) {
+              <p class="muted">Reading your documents…</p>
+            }
+          }
+          @case ('stopped') {
+            <p class="muted">
+              Stopped. This answer was not saved.
+              <button
+                type="button"
+                class="link"
+                [disabled]="chat.busy()"
+                (click)="chat.retry(exchange)"
+              >
+                Ask again
+              </button>
+            </p>
+          }
+          @case ('failed') {
+            <p class="problem" role="alert">
+              {{ exchange.problem }}
+              <button
+                type="button"
+                class="link"
+                [disabled]="chat.busy()"
+                (click)="chat.retry(exchange)"
+              >
+                Try again
+              </button>
+            </p>
+          }
+        }
+      </article>
+    } @empty {
+      <div class="empty">
+        @if (chat.problem()) {
+          <p class="problem" role="alert">
+            {{ chat.problem() }}
+            <button type="button" class="link" (click)="chat.load()">Try again</button>
+          </p>
+        } @else if (documents.ready().length) {
+          <p>Your documents are ready. Ask a question about them.</p>
+        } @else {
+          <p>Upload a document, or try the sample handbook. Then ask a question about it.</p>
+        }
+        @if (documents.sampleReady()) {
+          <div class="suggestions">
+            @for (suggestion of sampleQuestions; track suggestion) {
+              <button type="button" [disabled]="!canAsk()" (click)="ask(suggestion)">
+                {{ suggestion }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
+
+  <form (submit)="send($event)">
+    <label class="visually-hidden" for="question">Your question</label>
+    <textarea
+      #box
+      id="question"
+      rows="2"
+      maxlength="4000"
+      placeholder="Ask about your documents"
+      [value]="question()"
+      (input)="question.set($any($event.target).value)"
+      (keydown.enter)="onEnter($event)"
+    ></textarea>
+    @if (chat.busy()) {
+      <button type="button" (click)="chat.stop()">Stop</button>
+    } @else {
+      <button type="submit" class="primary" [disabled]="!canAsk() || !question().trim()">
+        Send
+      </button>
+    }
+  </form>
+  <p class="muted small">
+    @if (documents.ready().length && !documents.selected().length) {
+      Tick at least one document to ask about it.
+    } @else {
+      Answers can be wrong. Check the source before you rely on one.
+    }
+  </p>
+</section>
+
+<dialog #dialog aria-labelledby="source-title" (close)="source.set(null)">
+  @if (source(); as passage) {
+    <h2 id="source-title">{{ placeOf(passage) }}</h2>
+    <blockquote tabindex="0">{{ passage.text }}</blockquote>
+  }
+  <form method="dialog"><button class="primary">Close</button></form>
+</dialog>
+
+<app-confirm-dialog />

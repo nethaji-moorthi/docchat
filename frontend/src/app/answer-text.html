@@ -1,0 +1,54 @@
+@for (block of blocks(); track $index) {
+  @switch (block.kind) {
+    @case ('heading') {
+      <p class="heading">
+        <ng-container *ngTemplateOutlet="inline; context: { $implicit: block.parts }" />
+      </p>
+    }
+    @case ('list') {
+      <ul>
+        @for (item of block.items; track $index) {
+          <li [style.margin-left.rem]="item.level * 1.25">
+            <span class="marker" aria-hidden="true">{{ item.marker }}</span>
+            <span
+              ><ng-container *ngTemplateOutlet="inline; context: { $implicit: item.parts }"
+            /></span>
+          </li>
+        }
+      </ul>
+    }
+    @default {
+      <p><ng-container *ngTemplateOutlet="inline; context: { $implicit: block.parts }" /></p>
+    }
+  }
+}
+
+<ng-template #inline let-parts>
+  @for (part of parts; track $index) {
+    @switch (part.kind) {
+      @case ('bold') {
+        <strong>{{ part.text }}</strong>
+      }
+      @case ('citation') {
+        @if (linkFor(part.number); as link) {
+          @if (link.source.text) {
+            <button
+              type="button"
+              class="link"
+              [attr.aria-label]="'Source ' + link.label + ': ' + placeOf(link.source)"
+              [textContent]="'[' + link.label + ']'"
+              (click)="opened.emit(link.source)"
+            ></button>
+          } @else {
+            <span>[{{ link.label }}]</span>
+          }
+        } @else {
+          <span>[{{ part.number }}]</span>
+        }
+      }
+      @default {
+        <span>{{ part.text }}</span>
+      }
+    }
+  }
+</ng-template>

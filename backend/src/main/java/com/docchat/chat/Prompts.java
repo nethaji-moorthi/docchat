@@ -38,7 +38,6 @@ final class Prompts {
             - Write in the language of the document.
             """;
 
-    private static final int EXTRACT_LENGTH = 200;
     /** Matches [2] and [1, 3]. */
     private static final Pattern CITATION = Pattern.compile("\\[(\\d{1,3}(?:\\s*,\\s*\\d{1,3})*)]");
 
@@ -83,9 +82,7 @@ final class Prompts {
         }
         return numbers.stream().filter(number -> number >= 1 && number <= passages.size()).map(number -> {
             Match passage = passages.get(number - 1);
-            String text = passage.text().replaceAll("\\s+", " ").strip();
-            return new Source(number, passage.documentId(), passage.fileName(), passage.page(),
-                    text.length() <= EXTRACT_LENGTH ? text : text.substring(0, EXTRACT_LENGTH) + "…");
+            return new Source(number, passage.documentId(), passage.fileName(), passage.page(), passage.text());
         }).toList();
     }
 

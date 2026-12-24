@@ -13,6 +13,7 @@ import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -36,16 +37,18 @@ public class DocumentService {
     private final DocumentIndexer indexer;
     private final GeminiAccess gemini;
     private final TransactionTemplate transaction;
+    private final ApplicationEventPublisher events;
     private final ThreadPoolExecutor worker = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(MAX_WAITING), Thread.ofPlatform().name("indexer").daemon().factory());
 
     DocumentService(DocumentRepository documents, TextExtractor extractor, DocumentIndexer indexer,
-            GeminiAccess gemini, TransactionTemplate transaction) {
+            GeminiAccess gemini, TransactionTemplate transaction, ApplicationEventPublisher events) {
         this.documents = documents;
         this.extractor = extractor;
         this.indexer = indexer;
         this.gemini = gemini;
         this.transaction = transaction;
+        this.events = events;
     }
 
     /** Returns as soon as the file is accepted. Its status shows when indexing has finished. */
@@ -100,6 +103,16 @@ public class DocumentService {
         return documents.findBySession(sessionId);
     }
 
+    /** If the file is still being indexed, storing its chunks then fails, because the document is gone. */
+    void delete(UUID sessionId, UUID documentId) {
+        transaction.executeWithoutResult(tx -> {
+            if (!documents.delete(sessionId, documentId)) {
+                throw notFound();
+            }
+            events.publishEvent(new DocumentDeleted(sessionId, documentId));
+        });
+    }
+
     /** True if there is something to search. No document IDs means any of the session's documents. */
     public boolean hasReady(UUID sessionId, List<UUID> documentIds) {
         return list(sessionId).stream().anyMatch(document -> document.status() == DocumentInfo.Status.READY
@@ -108,8 +121,7 @@ public class DocumentService {
 
     /** Another session's document looks exactly like one that does not exist. */
     public DocumentText readyText(UUID sessionId, UUID documentId) {
-        DocumentText document = documents.findText(sessionId, documentId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Document not found."));
+        DocumentText document = documents.findText(sessionId, documentId).orElseThrow(DocumentService::notFound);
         if (document.status() != DocumentInfo.Status.READY) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This document is not ready.");
         }
@@ -134,6 +146,10 @@ public class DocumentService {
         String name = original == null ? "" : original.substring(
                 Math.max(original.lastIndexOf('/'), original.lastIndexOf('\\')) + 1).replaceAll("\\p{Cntrl}", "").strip();
         return name.isEmpty() ? "document" : name.substring(0, Math.min(name.length(), 200));
+    }
+
+    private static ResponseStatusException notFound() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "Document not found.");
     }
 
     private static void deleteQuietly(Path file) {

@@ -1,0 +1,91 @@
+import { TestBed } from '@angular/core/testing';
+
+import { Api, ApiError, DocumentInfo } from './api';
+import { ChatStore } from './chat-store';
+import { DocumentPanel } from './document-panel';
+import { DocumentStore } from './document-store';
+import { answerDialog, button } from './testing';
+
+const HANDBOOK: DocumentInfo = {
+  id: 'a',
+  fileName: 'handbook.pdf',
+  status: 'READY',
+  error: null,
+  pageCount: 5,
+};
+
+describe('DocumentPanel', () => {
+  const api = { documents: vi.fn(), deleteDocument: vi.fn(), messages: vi.fn() };
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    HTMLDialogElement.prototype.showModal = vi.fn();
+    TestBed.configureTestingModule({ providers: [{ provide: Api, useValue: api }] });
+  });
+
+  async function show(...documents: DocumentInfo[]) {
+    api.documents.mockResolvedValue(documents);
+    await TestBed.inject(DocumentStore).refresh();
+    const fixture = TestBed.createComponent(DocumentPanel);
+    document.body.append(fixture.nativeElement);
+    await fixture.whenStable();
+    return { fixture, page: fixture.nativeElement as HTMLElement };
+  }
+
+  it('always shows the warning about confidential files', async () => {
+    const { page } = await show();
+    const warning = page.querySelector('.warning[role=note]');
+    expect(warning?.textContent.trim().replace(/\s+/g, ' ')).toBe(
+      'Do not upload confidential files. Google may use the text to improve its products.',
+    );
+  });
+
+  it('deletes a document, and its passages, only after confirmation', async () => {
+    api.messages.mockResolvedValue([
+      { role: 'USER', text: 'Q', sources: [] },
+      {
+        role: 'ASSISTANT',
+        text: 'A [1]',
+        sources: [{ number: 1, documentId: 'a', fileName: 'handbook.pdf', page: 3, text: 'Quote' }],
+      },
+    ]);
+    const chat = TestBed.inject(ChatStore);
+    await chat.load();
+    const { fixture, page } = await show(HANDBOOK);
+
+    button(page, 'Delete').click();
+    await fixture.whenStable();
+    expect(page.querySelector('dialog')?.textContent).toContain('Delete handbook.pdf?');
+    answerDialog(page, 'cancel');
+    await fixture.whenStable();
+    expect(api.deleteDocument).not.toHaveBeenCalled();
+
+    button(page, 'Delete').click();
+    answerDialog(page, 'yes');
+    await vi.waitFor(() => expect(TestBed.inject(DocumentStore).documents()).toEqual([]));
+    await fixture.whenStable();
+    expect(api.deleteDocument).toHaveBeenCalledExactlyOnceWith('a');
+    expect(chat.exchanges()[0].sources[0]).toMatchObject({ fileName: 'handbook.pdf', text: null });
+    expect(document.activeElement?.id).toBe('documents-title');
+  });
+
+  it('keeps the document and says why if it cannot be deleted', async () => {
+    api.deleteDocument.mockRejectedValue(new ApiError('Could not reach the server.'));
+    const { fixture, page } = await show(HANDBOOK);
+    button(page, 'Delete').click();
+    answerDialog(page, 'yes');
+    await vi.waitFor(() => expect(TestBed.inject(DocumentStore).problems()).toHaveLength(1));
+    await fixture.whenStable();
+    expect(page.querySelector('[role=alert]')?.textContent).toContain(
+      'Could not reach the server.',
+    );
+    expect(page.querySelector('.name')?.textContent).toBe('handbook.pdf');
+  });
+
+  it('lets a failed document be deleted, but not summarized', async () => {
+    const { page } = await show({ ...HANDBOOK, status: 'FAILED', error: 'No text was found.' });
+    expect(page.textContent).toContain('No text was found.');
+    expect(button(page, 'Delete').disabled).toBe(false);
+    expect(() => button(page, 'Summarize')).toThrow();
+  });
+});

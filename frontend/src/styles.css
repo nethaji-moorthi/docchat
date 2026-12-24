@@ -1,0 +1,139 @@
+/* Plain media queries instead of light-dark(), which older browsers do not know. */
+:root {
+  color-scheme: light dark;
+  --page: #eef1ee;
+  --surface: #ffffff;
+  --ink: #17211d;
+  --muted: #55625c;
+  --line: #d3dad6;
+  --accent: #1c4f47;
+  --on-accent: #ffffff;
+  --link: #0b57d0;
+  --danger: #b3261e;
+  --danger-surface: #fdecea;
+  font-family: system-ui, 'Segoe UI', sans-serif;
+  line-height: 1.55;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #121715;
+    --surface: #1a211e;
+    --ink: #e6ebe8;
+    --muted: #a3b0aa;
+    --line: #34403a;
+    --accent: #8fd3c3;
+    --on-accent: #10211c;
+    --link: #8ab4f8;
+    --danger: #ffb4ab;
+    --danger-surface: #3b1512;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+}
+
+button,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  min-height: 2.5rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+button.link {
+  min-height: 0;
+  padding: 0.15rem 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+button.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.problem {
+  color: var(--danger);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+dialog {
+  width: min(40rem, calc(100vw - 2rem));
+  max-height: 85vh;
+  max-height: 85dvh;
+  padding: 1.25rem;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+/* Fingers need larger targets than a mouse. */
+@media (pointer: coarse) {
+  button {
+    min-height: 2.75rem;
+  }
+
+  button.link {
+    min-height: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+  }
+}

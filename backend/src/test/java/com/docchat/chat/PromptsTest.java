@@ -48,7 +48,7 @@ class PromptsTest {
 
         assertThat(sources).containsExactly(
                 new Source(2, LEAVE.documentId(), "staff.docx", null, "24 days of leave"),
-                new Source(1, REFUNDS.documentId(), "handbook.pdf", 3, "Paid within 14 days"));
+                new Source(1, REFUNDS.documentId(), "handbook.pdf", 3, "Paid within\n14 days"));
         assertThat(Prompts.citedSources("I could not find it.", List.of(REFUNDS))).isEmpty();
     }
 
