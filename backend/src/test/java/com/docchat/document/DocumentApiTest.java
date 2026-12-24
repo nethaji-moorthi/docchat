@@ -1,0 +1,181 @@
+package com.docchat.document;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.UUID;
+import java.util.stream.IntStream;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.ai.document.Document;
+import org.springframework.ai.embedding.Embedding;
+import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.ai.embedding.EmbeddingRequest;
+import org.springframework.ai.embedding.EmbeddingResponse;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+import com.google.genai.Client;
+
+/** Uses the test database, and a fake embedding model so that no key or free quota is needed. */
+@SpringBootTest(properties = {"docchat.ai.api-key=test", "spring.ai.model.embedding.text=none"})
+@AutoConfigureMockMvc
+class DocumentApiTest {
+
+    private static final String FAILS = "unluckyword";
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Autowired
+    private JdbcClient jdbc;
+
+    @Autowired
+    private DocumentRepository documents;
+
+    @Autowired
+    private Client gemini;
+
+    private final UUID alice = UUID.randomUUID();
+    private final UUID bob = UUID.randomUUID();
+
+    @BeforeEach
+    void emptyTheTestDatabase() {
+        assertThat(jdbc.sql("SELECT current_database()").query(String.class).single()).isEqualTo("docchat_test");
+        jdbc.sql("DELETE FROM document").update();
+    }
+
+    @Test
+    void findsTheRightPageButOnlyForTheSessionThatUploadedIt() throws Exception {
+        upload(alice, "policy.pdf", SampleFiles.pdf("Delivery takes three days", "Refunds arrive within a fortnight"));
+        waitFor(alice, "READY");
+
+        search(alice, "refunds fortnight").andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].fileName").value("policy.pdf"))
+                .andExpect(jsonPath("$[0].page").value(2));
+        list(alice).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].pageCount").value(2));
+
+        search(bob, "refunds fortnight").andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        list(bob).andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void indexesWordAndTextFiles() throws Exception {
+        upload(alice, "a.docx", SampleFiles.docx("Penguins live in the south"));
+        upload(alice, "b.txt", "Bears live in the north".getBytes(StandardCharsets.UTF_8));
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> list(alice)
+                .andExpect(jsonPath("$[0].status").value("READY")).andExpect(jsonPath("$[1].status").value("READY")));
+
+        search(alice, "penguins").andExpect(jsonPath("$[0].fileName").value("a.docx"))
+                .andExpect(jsonPath("$[0].page").isEmpty());
+    }
+
+    @Test
+    void aFailurePartWayLeavesNoChunks() throws Exception {
+        // Long enough for a second batch, which is the one that fails
+        String text = "Plain words fill this file. ".repeat(5000) + FAILS;
+        upload(alice, "long.txt", text.getBytes(StandardCharsets.UTF_8));
+
+        waitFor(alice, "FAILED");
+        assertThat(jdbc.sql("SELECT count(*) FROM vector_store").query(Integer.class).single()).isZero();
+    }
+
+    @Test
+    void refusesBadRequests() throws Exception {
+        mvc.perform(multipart("/api/documents").file(file("fake.pdf", new byte[] {'M', 'Z', 0, 1}))
+                .header(DocumentController.SESSION, alice)).andExpect(status().isUnsupportedMediaType());
+        list(alice).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(get("/api/documents")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/documents").header(DocumentController.SESSION, "' OR 1=1"))
+                .andExpect(status().isBadRequest());
+        search(alice, " ").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void marksWorkInterruptedByARestartAsFailed() throws Exception {
+        documents.insert(UUID.randomUUID(), alice, "lost.pdf", TextExtractor.PDF, 1);
+
+        assertThat(documents.failInterrupted()).isEqualTo(1);
+
+        list(alice).andExpect(jsonPath("$[0].status").value("FAILED"));
+    }
+
+    /** Needs the whole app: the client is created before @Value placeholders are resolved. */
+    @Test
+    void givesTheConfiguredKeyToGemini() {
+        assertThat(gemini.apiKey()).isEqualTo("test");
+    }
+
+    private void upload(UUID session, String name, byte[] content) throws Exception {
+        mvc.perform(multipart("/api/documents").file(file(name, content)).header(DocumentController.SESSION, session))
+                .andExpect(status().isAccepted()).andExpect(jsonPath("$.status").value("PROCESSING"));
+    }
+
+    private void waitFor(UUID session, String expected) {
+        await().atMost(Duration.ofSeconds(30))
+                .untilAsserted(() -> list(session).andExpect(jsonPath("$[0].status").value(expected)));
+    }
+
+    private ResultActions list(UUID session) throws Exception {
+        return mvc.perform(get("/api/documents").header(DocumentController.SESSION, session));
+    }
+
+    private ResultActions search(UUID session, String query) throws Exception {
+        return mvc.perform(post("/api/search").header(DocumentController.SESSION, session)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"query\":\"" + query + "\"}"));
+    }
+
+    private static MockMultipartFile file(String name, byte[] content) {
+        return new MockMultipartFile("file", name, null, content);
+    }
+
+    @TestConfiguration
+    static class FakeEmbeddings {
+
+        /** Texts that share words get similar numbers. A real model also understands different words. */
+        @Bean
+        EmbeddingModel embeddingModel() {
+            return new EmbeddingModel() {
+                @Override
+                public EmbeddingResponse call(EmbeddingRequest request) {
+                    var texts = request.getInstructions();
+                    return new EmbeddingResponse(IntStream.range(0, texts.size())
+                            .mapToObj(i -> new Embedding(numbersFor(texts.get(i)), i)).toList());
+                }
+
+                @Override
+                public float[] embed(Document document) {
+                    return numbersFor(document.getText());
+                }
+            };
+        }
+
+        private static float[] numbersFor(String text) {
+            if (text.contains(FAILS)) {
+                throw new IllegalStateException("The fake model failed");
+            }
+            float[] numbers = new float[768];
+            numbers[0] = 0.01f;
+            for (String word : text.toLowerCase().split("\\W+")) {
+                numbers[Math.floorMod(word.hashCode(), 768)]++;
+            }
+            return numbers;
+        }
+    }
+}

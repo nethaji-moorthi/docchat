@@ -3,6 +3,8 @@ package com.docchat.chat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.UUID;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -21,6 +23,13 @@ class ChatNotConfiguredTest {
     @Test
     void startsButRefusesToChat() throws Exception {
         mvc.perform(post("/api/chat").contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"Hi\"}"))
+                .andExpect(status().isServiceUnavailable());
+    }
+
+    @Test
+    void refusesToSearch() throws Exception {
+        mvc.perform(post("/api/search").header("X-Session-Id", UUID.randomUUID())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"query\":\"Hi\"}"))
                 .andExpect(status().isServiceUnavailable());
     }
 }

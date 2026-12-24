@@ -17,6 +17,7 @@ import java.util.concurrent.locks.LockSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
@@ -24,20 +25,23 @@ import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.docchat.ai.GeminiAccess;
 import com.google.genai.errors.ClientException;
 import com.google.genai.errors.ServerException;
 
 import reactor.core.publisher.Flux;
 
 /** The AI model is replaced by a mock, so these tests need no key and use none of the free quota. */
-@SpringBootTest(properties = {"docchat.ai.api-key=test", "docchat.ai.timeout=1s", "spring.ai.model.chat=none"})
-@AutoConfigureMockMvc
+@WebMvcTest(controllers = ChatController.class, properties = {"docchat.ai.api-key=test", "docchat.ai.timeout=1s"})
+@Import({ChatService.class, GeminiAccess.class})
 class ChatControllerTest {
 
     @Autowired
@@ -102,6 +106,15 @@ class ChatControllerTest {
                 .content("{\"message\":\"" + message + "\"}")).andExpect(request().asyncStarted()).andReturn();
         return mvc.perform(asyncDispatch(started)).andExpect(status().isOk()).andReturn()
                 .getResponse().getContentAsString();
+    }
+
+    @TestConfiguration
+    static class ChatClientSetup {
+
+        @Bean
+        ChatClient.Builder chatClientBuilder(ChatModel chatModel) {
+            return ChatClient.builder(chatModel);
+        }
     }
 
     private static ChatResponse piece(String text) {
