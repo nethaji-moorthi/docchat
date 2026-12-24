@@ -2,6 +2,7 @@ package com.docchat.document;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -34,6 +35,14 @@ class DocumentRepository {
                         row.getObject("page_count", Integer.class),
                         row.getObject("created_at", OffsetDateTime.class).toInstant()))
                 .list();
+    }
+
+    Optional<DocumentText> findText(UUID sessionId, UUID id) {
+        return jdbc.sql("SELECT file_name, status, extracted_text FROM document WHERE session_id = ? AND id = ?")
+                .params(sessionId, id)
+                .query((row, n) -> new DocumentText(row.getString("file_name"),
+                        DocumentInfo.Status.valueOf(row.getString("status")), row.getString("extracted_text")))
+                .optional();
     }
 
     void markReady(UUID id, Integer pageCount, String extractedText) {

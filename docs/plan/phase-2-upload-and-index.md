@@ -1,6 +1,6 @@
 # Phase 2: Upload and index
 
-**Status:** built and tested on a PC; GitHub Actions and the final review are still to do. [Back to the plan](README.md)
+**Status:** built and tested, on a PC and in GitHub Actions. Not merged yet. [Back to the plan](README.md)
 
 **Goal:** upload a PDF, DOCX or TXT and find the right passage by meaning, even when the wording differs. Written answers come in Phase 3.
 
@@ -75,14 +75,14 @@ upload -> check -> save row (PROCESSING) -> reply 202
 ## Step 9: Test everything
 - [x] Automated tests with a fake embedding model and a real Postgres, including one proving that **session A cannot list or find session B's document**
 - [x] Add a temporary pgvector database to GitHub Actions, so no database secret is needed there
-- [ ] See the workflow pass on GitHub
+- [x] See the workflow pass on GitHub
 - [x] A live test with a sample PDF, DOCX and TXT
 
 **Done when:** all tests pass locally and in GitHub Actions.
 
 ## Step 10: Review and save
 - [x] Check that no key or connection string is in the logs or changes
-- [ ] Commit and push the branch, each after approval
+- [x] Commit and push the branch, each after approval
 - [ ] Do not merge into `main` until the production database is set up on Render
 
 ## What testing found

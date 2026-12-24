@@ -26,7 +26,7 @@ import jakarta.annotation.PreDestroy;
 
 /** Accepts files, then indexes them one at a time in the background to stay within a small server's memory. */
 @Service
-class DocumentService {
+public class DocumentService {
 
     private static final Logger log = LoggerFactory.getLogger(DocumentService.class);
     private static final int MAX_WAITING = 20;
@@ -98,6 +98,22 @@ class DocumentService {
 
     List<DocumentInfo> list(UUID sessionId) {
         return documents.findBySession(sessionId);
+    }
+
+    /** True if there is something to search. No document IDs means any of the session's documents. */
+    public boolean hasReady(UUID sessionId, List<UUID> documentIds) {
+        return list(sessionId).stream().anyMatch(document -> document.status() == DocumentInfo.Status.READY
+                && (documentIds.isEmpty() || documentIds.contains(document.id())));
+    }
+
+    /** Another session's document looks exactly like one that does not exist. */
+    public DocumentText readyText(UUID sessionId, UUID documentId) {
+        DocumentText document = documents.findText(sessionId, documentId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Document not found."));
+        if (document.status() != DocumentInfo.Status.READY) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This document is not ready.");
+        }
+        return document;
     }
 
     @EventListener(ApplicationReadyEvent.class)

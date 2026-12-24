@@ -62,7 +62,7 @@ class DocumentController {
     List<DocumentIndexer.Match> search(@RequestHeader(SESSION) UUID sessionId, @Valid @RequestBody SearchQuery body) {
         gemini.requireConfigured();
         try {
-            return indexer.search(sessionId, body.query());
+            return indexer.search(sessionId, body.query(), List.of());
         } catch (RuntimeException e) {
             if (!GeminiAccess.isGeminiError(e)) {
                 throw e;

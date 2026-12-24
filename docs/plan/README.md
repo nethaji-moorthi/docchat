@@ -15,8 +15,8 @@ ASK      question -> embedding -> find the closest chunks -> chunks + question t
 |---|---|---|
 | 0. Hosting test | A small app is live on Render | Done |
 | [1. First AI call](phase-1-first-ai-call.md) | `POST /api/chat` streams a Gemini answer | Done |
-| [2. Upload and index](phase-2-upload-and-index.md) | Documents can be searched by meaning | Built, in review |
-| 3. Answers with sources | Answers cite file and page | Planned |
+| [2. Upload and index](phase-2-upload-and-index.md) | Documents can be searched by meaning | Built and tested, not merged |
+| [3. Answers with sources](phase-3-answers-with-sources.md) | Answers cite file and page | Built, in review |
 | 4. Angular UI | Upload, chat and sources in the browser | Planned |
 | 5. Images and agent behaviour | Scanned files work; the model can choose tools | Planned |
 | 6. Safe to publish | Usage limits, deletion and privacy | Planned |
@@ -38,14 +38,6 @@ Each phase gets its own step-by-step file before work on it starts.
 | CI | GitHub Actions |
 
 ## Later phases
-
-### Phase 3: Answers with sources
-1. Send the closest chunks with the question, limited to the visitor's session and chosen documents.
-2. Cite file and page, and say so when the answer is not in the document.
-3. Summarise from the full text, because a few chunks would miss most of the document.
-4. Add the `message` table and resend recent messages, so follow-up questions work.
-
-*Learn:* grounding, hallucination, why RAG and summarising differ.
 
 ### Phase 4: Angular UI
 1. Create the app, with a random session ID per browser.

@@ -3,6 +3,10 @@ package com.docchat.chat;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertTimeout;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
@@ -11,7 +15,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.locks.LockSupport;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -34,13 +40,19 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.docchat.ai.GeminiAccess;
+import com.docchat.document.DocumentIndexer;
+import com.docchat.document.DocumentIndexer.Match;
+import com.docchat.document.DocumentInfo;
+import com.docchat.document.DocumentService;
+import com.docchat.document.DocumentText;
 import com.google.genai.errors.ClientException;
 import com.google.genai.errors.ServerException;
 
 import reactor.core.publisher.Flux;
 
 /** The AI model is replaced by a mock, so these tests need no key and use none of the free quota. */
-@WebMvcTest(controllers = ChatController.class, properties = {"docchat.ai.api-key=test", "docchat.ai.timeout=1s"})
+@WebMvcTest(controllers = ChatController.class, properties = {"docchat.ai.api-key=test", "docchat.ai.timeout=1s",
+        "docchat.ai.summary-max-characters=100"})
 @Import({ChatService.class, GeminiAccess.class})
 class ChatControllerTest {
 
@@ -50,24 +62,87 @@ class ChatControllerTest {
     @MockitoBean
     private ChatModel chatModel;
 
+    @MockitoBean
+    private DocumentService documents;
+
+    @MockitoBean
+    private DocumentIndexer indexer;
+
+    @MockitoBean
+    private MessageRepository messages;
+
+    private final UUID session = UUID.randomUUID();
+
     @BeforeEach
     void setUp() {
+        when(documents.hasReady(session, List.of())).thenReturn(true);
+        when(indexer.search(eq(session), any(), eq(List.of()))).thenReturn(List.of(
+                new Match(UUID.randomUUID(), "handbook.pdf", 3, 0.6, "Credited within 14 days")));
         ChatOptions options = ChatOptions.builder().build();
         when(chatModel.getOptions()).thenReturn(options);
         when(chatModel.getDefaultOptions()).thenReturn(options);
     }
 
     @Test
-    void streamsTheAnswerInPiecesAndKeepsSpacing() throws Exception {
-        when(chatModel.stream(any(Prompt.class))).thenReturn(Flux.just(piece("Hello"), piece(" world\n")));
+    void streamsTheAnswerThenItsSourcesAndSavesBoth() throws Exception {
+        when(chatModel.stream(any(Prompt.class))).thenReturn(Flux.just(piece("14 days"), piece(" [1]\n")));
 
-        String body = ask("Hi there");
+        String body = ask("When {exactly}?");
 
-        assertThat(body).contains("event:token", "{\"text\":\"Hello\"}", "{\"text\":\" world\\n\"}");
-        assertThat(body.strip()).endsWith("event:done\ndata: {}");
-        ArgumentCaptor<Prompt> prompt = ArgumentCaptor.forClass(Prompt.class);
-        verify(chatModel).stream(prompt.capture());
-        assertThat(prompt.getValue().getContents()).contains("You are DocChat", "Hi there");
+        assertThat(body).containsSubsequence("event:token", "{\"text\":\"14 days\"}", "{\"text\":\" [1]\\n\"}",
+                "event:sources", "\"fileName\":\"handbook.pdf\"", "\"page\":3", "event:done");
+        assertThat(sentPrompt().getContents()).contains("Credited within 14 days", "When {exactly}?");
+        verify(messages).save(eq(session), eq("When {exactly}?"), eq("14 days [1]\n"),
+                argThat(sources -> sources.size() == 1 && sources.getFirst().page() == 3));
+    }
+
+    @Test
+    void searchesAFollowUpTogetherWithThePreviousQuestion() throws Exception {
+        when(messages.findLatest(eq(session), anyInt())).thenReturn(List.of(
+                new ChatMessage(ChatMessage.Role.USER, "Can I return a bike?", List.of(), Instant.EPOCH),
+                new ChatMessage(ChatMessage.Role.ASSISTANT, "Yes [1]", List.of(), Instant.EPOCH)));
+        when(chatModel.stream(any(Prompt.class))).thenReturn(Flux.just(piece("30 days")));
+
+        ask("What about used ones?");
+
+        verify(indexer).search(session, "Can I return a bike?\nWhat about used ones?", List.of());
+        assertThat(sentPrompt().getInstructions()).hasSize(4);
+    }
+
+    @Test
+    void asksForADocumentWithoutCallingTheModel() throws Exception {
+        when(documents.hasReady(session, List.of())).thenReturn(false);
+
+        assertThat(ask("Hi")).contains("upload a document first", "event:done");
+
+        verify(chatModel, never()).stream(any(Prompt.class));
+    }
+
+    @Test
+    void neverSavesHalfAnAnswer() throws Exception {
+        when(chatModel.stream(any(Prompt.class)))
+                .thenReturn(Flux.just(piece("Half an")).concatWith(Flux.error(new IllegalStateException("cut off"))));
+
+        assertThat(ask("Hi")).contains("Half an", "event:error").doesNotContain("event:done");
+
+        verify(messages, never()).save(any(), any(), any(), any());
+    }
+
+    @Test
+    void summarisesTheWholeTextButRefusesOneThatIsTooLong() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(chatModel.stream(any(Prompt.class))).thenReturn(Flux.just(piece("A handbook.")));
+        when(documents.readyText(session, id))
+                .thenReturn(new DocumentText("a.pdf", DocumentInfo.Status.READY, "All of the text"))
+                .thenReturn(new DocumentText("a.pdf", DocumentInfo.Status.READY, "x".repeat(101)));
+        var request = post("/api/documents/{id}/summary", id).header("X-Session-Id", session);
+
+        var started = mvc.perform(request).andExpect(request().asyncStarted()).andReturn();
+        assertThat(mvc.perform(asyncDispatch(started)).andReturn().getResponse().getContentAsString())
+                .contains("A handbook.", "event:done");
+        assertThat(sentPrompt().getContents()).contains("All of the text");
+
+        mvc.perform(request).andExpect(status().isContentTooLarge());
     }
 
     @Test
@@ -96,13 +171,19 @@ class ChatControllerTest {
     @Test
     void rejectsBlankAndOversizedQuestions() throws Exception {
         for (String message : List.of("  ", "x".repeat(4001))) {
-            mvc.perform(post("/api/chat").contentType(MediaType.APPLICATION_JSON)
+            mvc.perform(post("/api/chat").header("X-Session-Id", session).contentType(MediaType.APPLICATION_JSON)
                     .content("{\"message\":\"" + message + "\"}")).andExpect(status().isBadRequest());
         }
     }
 
+    private Prompt sentPrompt() {
+        ArgumentCaptor<Prompt> prompt = ArgumentCaptor.forClass(Prompt.class);
+        verify(chatModel).stream(prompt.capture());
+        return prompt.getValue();
+    }
+
     private String ask(String message) throws Exception {
-        var started = mvc.perform(post("/api/chat").contentType(MediaType.APPLICATION_JSON)
+        var started = mvc.perform(post("/api/chat").header("X-Session-Id", session).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"message\":\"" + message + "\"}")).andExpect(request().asyncStarted()).andReturn();
         return mvc.perform(asyncDispatch(started)).andExpect(status().isOk()).andReturn()
                 .getResponse().getContentAsString();

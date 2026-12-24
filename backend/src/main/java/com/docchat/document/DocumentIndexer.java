@@ -57,11 +57,16 @@ public class DocumentIndexer {
         }
     }
 
-    /** The chunks closest in meaning to the question, from this session's documents only. */
-    public List<Match> search(UUID sessionId, String question) {
-        var onlyThisSession = new FilterExpressionBuilder().eq("sessionId", sessionId.toString()).build();
+    /** The chunks closest in meaning to the question, from this session only. No document IDs means all of them. */
+    public List<Match> search(UUID sessionId, String question, List<UUID> documentIds) {
+        var filter = new FilterExpressionBuilder();
+        var allowed = filter.eq("sessionId", sessionId.toString());
+        if (!documentIds.isEmpty()) {
+            allowed = filter.and(allowed,
+                    filter.in("documentId", documentIds.stream().<Object>map(UUID::toString).toList()));
+        }
         return vectorStore.similaritySearch(SearchRequest.builder().query(question).topK(MAX_RESULTS)
-                .filterExpression(onlyThisSession).build()).stream().map(DocumentIndexer::toMatch).toList();
+                .filterExpression(allowed.build()).build()).stream().map(DocumentIndexer::toMatch).toList();
     }
 
     private static Match toMatch(Document chunk) {
