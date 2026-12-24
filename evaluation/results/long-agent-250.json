@@ -1,0 +1,437 @@
+[
+  {
+    "id": 1,
+    "kind": "named at the top",
+    "ask": "How heavy is the Cirrus dough mixer?",
+    "answer": "134 kilograms",
+    "must": [
+      "\\b134\\b"
+    ],
+    "from": [
+      [
+        "bakery-machines.pdf",
+        3
+      ]
+    ],
+    "result": {
+      "answer": "The Cirrus dough mixer weighs 134 kilograms [1].",
+      "steps": [
+        "Searched for \"Cirrus dough mixer weight\""
+      ],
+      "sources": [
+        [
+          "bakery-machines.pdf",
+          3
+        ]
+      ],
+      "error": "",
+      "seconds": 5.252,
+      "attempts": 1,
+      "right": true,
+      "cited": true
+    }
+  },
+  {
+    "id": 2,
+    "kind": "further down",
+    "ask": "How long do I soak the parts of the Boreal bread slicer?",
+    "answer": "22 minutes",
+    "must": [
+      "\\b22\\b"
+    ],
+    "from": [
+      [
+        "bakery-machines.pdf",
+        10
+      ]
+    ],
+    "result": {
+      "answer": "I could not find it in the documents.",
+      "steps": [
+        "Searched for \"Boreal bread slicer soak parts how long\"",
+        "Searched for \"bread slicer Boreal soak parts\" in bakery-machines.pdf"
+      ],
+      "sources": [],
+      "error": "",
+      "seconds": 6.641,
+      "attempts": 1,
+      "right": false,
+      "cited": false
+    }
+  },
+  {
+    "id": 3,
+    "kind": "further down",
+    "ask": "How often must I lubricate the Delta deck oven?",
+    "answer": "Every 215 hours of use",
+    "must": [
+      "\\b215\\b"
+    ],
+    "from": [
+      [
+        "bakery-machines.pdf",
+        8
+      ]
+    ],
+    "result": {
+      "answer": "I could not find it in the documents.",
+      "steps": [
+        "Searched for \"lubricate Delta deck oven\"",
+        "Searched for \"Deck oven Delta lubricate\" in bakery-machines.pdf"
+      ],
+      "sources": [],
+      "error": "",
+      "seconds": 7.604,
+      "attempts": 1,
+      "right": false,
+      "cited": false
+    }
+  },
+  {
+    "id": 4,
+    "kind": "further down",
+    "ask": "Which belt do I order for the Alba proving cabinet?",
+    "answer": "BX-3680",
+    "must": [
+      "BX-3680"
+    ],
+    "from": [
+      [
+        "bakery-machines.pdf",
+        13
+      ]
+    ],
+    "result": {
+      "answer": "For the Alba proving cabinet, the drive belt has the order number BX-3680 [13].",
+      "steps": [
+        "Searched for \"Alba proving cabinet belt\"",
+        "Searched for \"Alba proving cabinet spare parts drive belt order number\" in bakery-machines.pdf"
+      ],
+      "sources": [
+        [
+          "bakery-machines.pdf",
+          13
+        ]
+      ],
+      "error": "",
+      "seconds": 6.85,
+      "attempts": 3,
+      "right": true,
+      "cited": true
+    }
+  },
+  {
+    "id": 5,
+    "kind": "further down",
+    "ask": "How long is the guarantee on the Cirrus dish washer?",
+    "answer": "52 months",
+    "must": [
+      "\\b52\\b"
+    ],
+    "from": [
+      [
+        "bakery-machines.pdf",
+        19
+      ]
+    ],
+    "result": {
+      "answer": "I could not find it in the documents.",
+      "steps": [
+        "Searched for \"Cirrus dish washer guarantee\"",
+        "Searched for \"Dish washer Cirrus guarantee months\" in bakery-machines.pdf",
+        "Searched for \"Dish washer Cirrus covered for\" in bakery-machines.pdf"
+      ],
+      "sources": [],
+      "error": "",
+      "seconds": 10.441,
+      "attempts": 1,
+      "right": false,
+      "cited": false
+    }
+  },
+  {
+    "id": 6,
+    "kind": "further down",
+    "ask": "Who do I call about a broken Delta dough mixer?",
+    "answer": "Extension 6162",
+    "must": [
+      "\\b6162\\b"
+    ],
+    "from": [
+      [
+        "bakery-machines.pdf",
+        4
+      ]
+    ],
+    "result": {
+      "answer": "For help with the dough mixer, call Northgate and ask for extension 6100 [7].",
+      "steps": [
+        "Searched for \"Delta dough mixer broken call contact\"",
+        "Searched for \"Dough mixer Delta extension\" in bakery-machines.pdf",
+        "Searched for \"Dough mixer Delta call extension\" in bakery-machines.pdf"
+      ],
+      "sources": [
+        [
+          "bakery-machines.pdf",
+          1
+        ]
+      ],
+      "error": "",
+      "seconds": 11.03,
+      "attempts": 1,
+      "right": false,
+      "cited": false
+    }
+  },
+  {
+    "id": 7,
+    "kind": "further down",
+    "ask": "Which code does the Alba bread slicer show when it overheats?",
+    "answer": "H37",
+    "must": [
+      "\\bH37\\b"
+    ],
+    "from": [
+      [
+        "bakery-machines.pdf",
+        9
+      ]
+    ],
+    "result": {
+      "answer": "Code H37 [9]",
+      "steps": [
+        "Searched for \"Alba bread slicer overheats code error display\""
+      ],
+      "sources": [
+        [
+          "bakery-machines.pdf",
+          9
+        ]
+      ],
+      "error": "",
+      "seconds": 7.629,
+      "attempts": 3,
+      "right": true,
+      "cited": true
+    }
+  },
+  {
+    "id": 8,
+    "kind": "find the machine",
+    "ask": "Which machine uses the drive belt BX-3948?",
+    "answer": "Deck oven Boreal",
+    "must": [
+      "deck oven",
+      "boreal"
+    ],
+    "from": [
+      [
+        "bakery-machines.pdf",
+        6
+      ]
+    ],
+    "result": {
+      "answer": "The documents do not specify the name of the machine that uses the drive belt BX-3948, only that it is a bakery machine covered for 17 months from delivery [6].",
+      "steps": [
+        "Searched for \"BX-3948\"",
+        "Searched for \"BX-3948\" in bakery-machines.pdf",
+        "Searched for \"machine name BX-3948\"",
+        "Searched for \"extension 6171\" in bakery-machines.pdf"
+      ],
+      "sources": [
+        [
+          "bakery-machines.pdf",
+          6
+        ]
+      ],
+      "error": "",
+      "seconds": 23.356,
+      "attempts": 1,
+      "right": false,
+      "cited": true
+    }
+  },
+  {
+    "id": 9,
+    "kind": "find the machine",
+    "ask": "Which machine has the help extension 6163?",
+    "answer": "Proving cabinet Cirrus",
+    "must": [
+      "proving cabinet",
+      "cirrus"
+    ],
+    "from": [
+      [
+        "bakery-machines.pdf",
+        15
+      ]
+    ],
+    "result": {
+      "answer": "The machine with help extension 6163 (and drive belt order number BX-3461) [2].",
+      "steps": [
+        "Searched for \"6163\"",
+        "Searched for \"extension 6163\" in bakery-machines.pdf",
+        "Searched for \"extension 6163 machine\" in bakery-machines.pdf",
+        "Searched for \"bakery-machines.pdf page 15\" in bakery-machines.pdf"
+      ],
+      "sources": [
+        [
+          "bakery-machines.pdf",
+          15
+        ]
+      ],
+      "error": "",
+      "seconds": 14.192,
+      "attempts": 3,
+      "right": false,
+      "cited": true
+    }
+  },
+  {
+    "id": 10,
+    "kind": "find the machine",
+    "ask": "Which machine shows the code E28 when something is stuck?",
+    "answer": "Dish washer Boreal",
+    "must": [
+      "dish ?washer",
+      "boreal"
+    ],
+    "from": [
+      [
+        "bakery-machines.pdf",
+        18
+      ]
+    ],
+    "result": {
+      "answer": "I could not find it in the documents.",
+      "steps": [
+        "Searched for \"E28\"",
+        "Searched for \"Dish washer Boreal\" in bakery-machines.pdf",
+        "Searched for \"Faults. Code E28\" in bakery-machines.pdf",
+        "Searched for \"extension 6128\" in bakery-machines.pdf"
+      ],
+      "sources": [],
+      "error": "",
+      "seconds": 16.576,
+      "attempts": 4,
+      "right": false,
+      "cited": false
+    }
+  },
+  {
+    "id": 11,
+    "kind": "two machines",
+    "ask": "Which deck oven has the longer guarantee, Alba or Cirrus, and how long is each?",
+    "answer": "Alba: Alba 49 months, Cirrus 26 months",
+    "must": [
+      "\\b49\\b",
+      "\\b26\\b"
+    ],
+    "from": [
+      [
+        "bakery-machines.pdf",
+        5
+      ],
+      [
+        "bakery-machines.pdf",
+        7
+      ]
+    ],
+    "result": {
+      "answer": "I could not find it in the documents.",
+      "steps": [
+        "Searched for \"Alba deck oven guarantee warranty\"",
+        "Searched for \"Cirrus deck oven guarantee warranty\"",
+        "Searched for \"Deck oven Alba guarantee months\" in bakery-machines.pdf",
+        "Searched for \"Deck oven Cirrus guarantee months\" in bakery-machines.pdf"
+      ],
+      "sources": [],
+      "error": "",
+      "seconds": 17.822,
+      "attempts": 1,
+      "right": false,
+      "cited": false
+    }
+  },
+  {
+    "id": 12,
+    "kind": "two machines",
+    "ask": "How many kilograms do the Alba dish washer and the Delta bread slicer weigh together?",
+    "answer": "206 kilograms",
+    "must": [
+      "\\b206\\b"
+    ],
+    "from": [
+      [
+        "bakery-machines.pdf",
+        17
+      ],
+      [
+        "bakery-machines.pdf",
+        12
+      ]
+    ],
+    "result": {
+      "answer": "206 kilograms [1][11]",
+      "steps": [
+        "Searched for \"Alba dish washer weight kg\"",
+        "Searched for \"Delta bread slicer weight kg\""
+      ],
+      "sources": [
+        [
+          "bakery-machines.pdf",
+          17
+        ],
+        [
+          "bakery-machines.pdf",
+          12
+        ]
+      ],
+      "error": "",
+      "seconds": 4.876,
+      "attempts": 3,
+      "right": true,
+      "cited": true
+    }
+  },
+  {
+    "id": 13,
+    "kind": "not in the document",
+    "ask": "What does the Alba deck oven cost?",
+    "answer": "The document does not say",
+    "refuse": true,
+    "result": {
+      "answer": "I could not find the price of the Alba deck oven in the documents.",
+      "steps": [
+        "Searched for \"Alba deck oven cost price\"",
+        "Searched for \"cost price euro dollars currency € $\" in bakery-machines.pdf"
+      ],
+      "sources": [],
+      "error": "",
+      "seconds": 7.854,
+      "attempts": 1,
+      "right": true,
+      "cited": null
+    }
+  },
+  {
+    "id": 14,
+    "kind": "not in the document",
+    "ask": "How long is the guarantee on the Everest dough mixer?",
+    "answer": "The document does not say",
+    "refuse": true,
+    "result": {
+      "answer": "I could not find it in the documents.",
+      "steps": [
+        "Searched for \"guarantee Everest dough mixer\"",
+        "Searched for \"Everest dough mixer\""
+      ],
+      "sources": [],
+      "error": "",
+      "seconds": 8.902,
+      "attempts": 1,
+      "right": true,
+      "cited": null
+    }
+  }
+]

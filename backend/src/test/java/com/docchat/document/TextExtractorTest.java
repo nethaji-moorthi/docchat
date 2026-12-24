@@ -105,7 +105,7 @@ class TextExtractorTest {
 
     @Test
     void everyChunkOfALongPageKeepsThatPage() {
-        var indexer = new DocumentIndexer(null, null, null, null, null);
+        var indexer = new DocumentIndexer(null, null, null, null, null, 500, 5);
         UUID id = UUID.randomUUID();
         UUID session = UUID.randomUUID();
 
@@ -117,6 +117,29 @@ class TextExtractorTest {
         assertThat(chunks.subList(1, chunks.size())).allSatisfy(chunk -> assertThat(chunk.getMetadata())
                 .containsEntry("page", 7).containsEntry("documentId", id.toString())
                 .containsEntry("sessionId", session.toString()));
+    }
+
+    @Test
+    void laterChunksRepeatTheTitleOfTheirPage() {
+        String body = "This machine needs a drop of oil. ".repeat(200);
+
+        var titled = split("Dough mixer Delta: instructions\n" + body);
+        assertThat(titled).hasSizeGreaterThan(2);
+        assertThat(titled.getFirst()).startsWith("Dough mixer Delta: instructions")
+                .containsOnlyOnce("Dough mixer Delta");
+        assertThat(titled.subList(1, titled.size())).allSatisfy(chunk -> assertThat(chunk)
+                .startsWith("Dough mixer Delta: instructions\n").containsOnlyOnce("Dough mixer Delta")
+                .contains("This machine"));
+
+        // A first line that is a sentence is not a title.
+        assertThat(split("Welcome to the shop.\n" + body)).filteredOn(chunk -> chunk.contains("Welcome")).hasSize(1);
+        assertThat(split("w ".repeat(60) + "\n" + body)).filteredOn(chunk -> chunk.contains("w w")).hasSize(1);
+    }
+
+    private static java.util.List<String> split(String page) {
+        return new DocumentIndexer(null, null, null, null, null, 500, 5)
+                .split(UUID.randomUUID(), UUID.randomUUID(), "a.pdf", java.util.List.of(new Page(1, page))).stream()
+                .map(chunk -> chunk.getText()).toList();
     }
 
     private void assertRefused(byte[] content, String message) {

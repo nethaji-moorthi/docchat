@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 
+import { API_ADDRESS } from './api-address';
 import { readEvents } from './event-stream';
 
 export interface DocumentInfo {
@@ -38,18 +39,18 @@ export type AnswerEvent =
 export class ApiError extends Error {}
 
 const UNREACHABLE = 'Could not reach the server. Check your connection and try again.';
-const API = '/api';
 
 @Injectable({ providedIn: 'root' })
 export class Api {
   private readonly session = sessionId();
 
-  async isUp(signal: AbortSignal): Promise<boolean> {
+  /** 'elsewhere' means that DocChat is not offered in the visitor's region. */
+  async status(signal: AbortSignal): Promise<'up' | 'elsewhere' | 'down'> {
     try {
-      const response = await fetch(`${API}/status`, { signal });
-      return response.ok && (await response.json()).status === 'UP';
+      const status = await (await this.call('/status', { signal })).json();
+      return status.status !== 'UP' ? 'down' : status.offered === false ? 'elsewhere' : 'up';
     } catch {
-      return false;
+      return 'down';
     }
   }
 
@@ -119,9 +120,10 @@ export class Api {
   private async call(path: string, init: RequestInit = {}): Promise<Response> {
     const headers = new Headers(init.headers);
     headers.set('X-Session-Id', this.session);
+    headers.set('X-Time-Zone', Intl.DateTimeFormat().resolvedOptions().timeZone ?? '');
     let response: Response;
     try {
-      response = await fetch(API + path, { ...init, headers });
+      response = await fetch(API_ADDRESS + path, { ...init, headers });
     } catch (error) {
       throw init.signal?.aborted ? error : new ApiError(UNREACHABLE);
     }

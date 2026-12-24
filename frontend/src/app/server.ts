@@ -12,19 +12,20 @@ const GIVE_UP_MS = 180_000;
 export class Server {
   private readonly api = inject(Api);
 
-  readonly state = signal<'checking' | 'waking' | 'ready' | 'down'>('checking');
+  readonly state = signal<'checking' | 'waking' | 'ready' | 'elsewhere' | 'down'>('checking');
 
-  /** Resolves to true once the server answers. */
+  /** Resolves to true once the server answers and DocChat can be used. */
   async wake(): Promise<boolean> {
     this.state.set('checking');
     const started = Date.now();
     const slow = setTimeout(() => this.state.set('waking'), SHOW_WAKING_MS);
     try {
       while (Date.now() - started < GIVE_UP_MS) {
-        if (await this.api.isUp(AbortSignal.timeout(TRY_MS))) {
+        const status = await this.api.status(AbortSignal.timeout(TRY_MS));
+        if (status !== 'down') {
           clearTimeout(slow);
-          this.state.set('ready');
-          return true;
+          this.state.set(status === 'up' ? 'ready' : 'elsewhere');
+          return status === 'up';
         }
         await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
       }

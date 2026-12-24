@@ -37,6 +37,23 @@ describe('Api', () => {
     expect(sessions[0]).toMatch(/^[0-9a-f-]{36}$/);
   });
 
+  it('sends the time zone and learns whether DocChat is offered there', async () => {
+    const answers: unknown[] = [
+      { status: 'UP', offered: true },
+      { status: 'UP', offered: false },
+    ];
+    respond.mockImplementation(async () => Response.json(answers.shift() ?? {}, { status: 200 }));
+    const status = () => api.status(new AbortController().signal);
+    expect([await status(), await status(), await status()]).toEqual(['up', 'elsewhere', 'down']);
+    respond.mockRejectedValue(new TypeError('offline'));
+    expect(await status()).toBe('down');
+    const [url, init] = respond.mock.calls[0];
+    expect(url).toBe('/api/status');
+    expect(new Headers(init?.headers).get('X-Time-Zone')).toBe(
+      Intl.DateTimeFormat().resolvedOptions().timeZone,
+    );
+  });
+
   it('deletes a document and the conversation', async () => {
     respond.mockImplementation(async () => new Response(null, { status: 204 }));
     await api.deleteDocument('a');

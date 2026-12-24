@@ -1,0 +1,427 @@
+[
+  {
+    "id": 1,
+    "kind": "named at the top",
+    "ask": "How heavy is the Cirrus dough mixer?",
+    "answer": "134 kilograms",
+    "must": [
+      "\\b134\\b"
+    ],
+    "from": [
+      [
+        "bakery-machines.pdf",
+        3
+      ]
+    ],
+    "result": {
+      "answer": "The Dough mixer Cirrus weighs 134 kilograms [1].",
+      "steps": [],
+      "sources": [
+        [
+          "bakery-machines.pdf",
+          3
+        ]
+      ],
+      "error": "",
+      "seconds": 2.831,
+      "attempts": 1,
+      "right": true,
+      "cited": true
+    }
+  },
+  {
+    "id": 2,
+    "kind": "further down",
+    "ask": "How long do I soak the parts of the Boreal bread slicer?",
+    "answer": "22 minutes",
+    "must": [
+      "\\b22\\b"
+    ],
+    "from": [
+      [
+        "bakery-machines.pdf",
+        10
+      ]
+    ],
+    "result": {
+      "answer": "You should take out the loose parts of the Boreal bread slicer and leave them in warm water for 16 minutes [1][9].",
+      "steps": [],
+      "sources": [
+        [
+          "bakery-machines.pdf",
+          10
+        ],
+        [
+          "bakery-machines.pdf",
+          19
+        ]
+      ],
+      "error": "",
+      "seconds": 1.782,
+      "attempts": 1,
+      "right": false,
+      "cited": true
+    }
+  },
+  {
+    "id": 3,
+    "kind": "further down",
+    "ask": "How often must I lubricate the Delta deck oven?",
+    "answer": "Every 215 hours of use",
+    "must": [
+      "\\b215\\b"
+    ],
+    "from": [
+      [
+        "bakery-machines.pdf",
+        8
+      ]
+    ],
+    "result": {
+      "answer": "You must apply drops of food-safe oil to the Deck oven Delta after every 215 hours of use [1][8].",
+      "steps": [],
+      "sources": [
+        [
+          "bakery-machines.pdf",
+          8
+        ],
+        [
+          "bakery-machines.pdf",
+          8
+        ]
+      ],
+      "error": "",
+      "seconds": 1.644,
+      "attempts": 1,
+      "right": true,
+      "cited": true
+    }
+  },
+  {
+    "id": 4,
+    "kind": "further down",
+    "ask": "Which belt do I order for the Alba proving cabinet?",
+    "answer": "BX-3680",
+    "must": [
+      "BX-3680"
+    ],
+    "from": [
+      [
+        "bakery-machines.pdf",
+        13
+      ]
+    ],
+    "result": {
+      "answer": "The drive belt for the Proving cabinet Cirrus has the order number BX-3461 [7][8]. *(Note: The provided documents contain specifications for the Proving cabinet Cirrus on page 15, but do not mention a specific belt order number for an \"Alba\" proving cabinet.)*",
+      "steps": [],
+      "sources": [
+        [
+          "bakery-machines.pdf",
+          15
+        ],
+        [
+          "bakery-machines.pdf",
+          15
+        ]
+      ],
+      "error": "",
+      "seconds": 5.432,
+      "attempts": 1,
+      "right": false,
+      "cited": false
+    }
+  },
+  {
+    "id": 5,
+    "kind": "further down",
+    "ask": "How long is the guarantee on the Cirrus dish washer?",
+    "answer": "52 months",
+    "must": [
+      "\\b52\\b"
+    ],
+    "from": [
+      [
+        "bakery-machines.pdf",
+        19
+      ]
+    ],
+    "result": {
+      "answer": "The Dish washer Cirrus is covered by a guarantee for 43 months from the day of delivery [1][4].",
+      "steps": [],
+      "sources": [
+        [
+          "bakery-machines.pdf",
+          19
+        ],
+        [
+          "bakery-machines.pdf",
+          18
+        ]
+      ],
+      "error": "",
+      "seconds": 2.9,
+      "attempts": 1,
+      "right": false,
+      "cited": true
+    }
+  },
+  {
+    "id": 6,
+    "kind": "further down",
+    "ask": "Who do I call about a broken Delta dough mixer?",
+    "answer": "Extension 6162",
+    "must": [
+      "\\b6162\\b"
+    ],
+    "from": [
+      [
+        "bakery-machines.pdf",
+        4
+      ]
+    ],
+    "result": {
+      "answer": "To get help, call Northgate and ask for extension 6100 [4].",
+      "steps": [],
+      "sources": [
+        [
+          "bakery-machines.pdf",
+          1
+        ]
+      ],
+      "error": "",
+      "seconds": 5.847,
+      "attempts": 1,
+      "right": false,
+      "cited": false
+    }
+  },
+  {
+    "id": 7,
+    "kind": "further down",
+    "ask": "Which code does the Alba bread slicer show when it overheats?",
+    "answer": "H37",
+    "must": [
+      "\\bH37\\b"
+    ],
+    "from": [
+      [
+        "bakery-machines.pdf",
+        9
+      ]
+    ],
+    "result": {
+      "answer": "The Alba bread slicer shows code H37 when the motor is too hot [1][10].",
+      "steps": [],
+      "sources": [
+        [
+          "bakery-machines.pdf",
+          9
+        ],
+        [
+          "bakery-machines.pdf",
+          9
+        ]
+      ],
+      "error": "",
+      "seconds": 3.623,
+      "attempts": 1,
+      "right": true,
+      "cited": true
+    }
+  },
+  {
+    "id": 8,
+    "kind": "find the machine",
+    "ask": "Which machine uses the drive belt BX-3948?",
+    "answer": "Deck oven Boreal",
+    "must": [
+      "deck oven",
+      "boreal"
+    ],
+    "from": [
+      [
+        "bakery-machines.pdf",
+        6
+      ]
+    ],
+    "result": {
+      "answer": "The machine on page 6 uses the drive belt with the order number BX-3948 [10].",
+      "steps": [],
+      "sources": [
+        [
+          "bakery-machines.pdf",
+          6
+        ]
+      ],
+      "error": "",
+      "seconds": 1.953,
+      "attempts": 1,
+      "right": false,
+      "cited": true
+    }
+  },
+  {
+    "id": 9,
+    "kind": "find the machine",
+    "ask": "Which machine has the help extension 6163?",
+    "answer": "Proving cabinet Cirrus",
+    "must": [
+      "proving cabinet",
+      "cirrus"
+    ],
+    "from": [
+      [
+        "bakery-machines.pdf",
+        15
+      ]
+    ],
+    "result": {
+      "answer": "The machine with help extension 6163 is found on page 15 [2].",
+      "steps": [],
+      "sources": [
+        [
+          "bakery-machines.pdf",
+          15
+        ]
+      ],
+      "error": "",
+      "seconds": 2.978,
+      "attempts": 1,
+      "right": false,
+      "cited": true
+    }
+  },
+  {
+    "id": 10,
+    "kind": "find the machine",
+    "ask": "Which machine shows the code E28 when something is stuck?",
+    "answer": "Dish washer Boreal",
+    "must": [
+      "dish ?washer",
+      "boreal"
+    ],
+    "from": [
+      [
+        "bakery-machines.pdf",
+        18
+      ]
+    ],
+    "result": {
+      "answer": "The machine on page 18 of the document shows the code E28 when something is blocking the moving parts [1].",
+      "steps": [],
+      "sources": [
+        [
+          "bakery-machines.pdf",
+          18
+        ]
+      ],
+      "error": "",
+      "seconds": 4.237,
+      "attempts": 1,
+      "right": false,
+      "cited": true
+    }
+  },
+  {
+    "id": 11,
+    "kind": "two machines",
+    "ask": "Which deck oven has the longer guarantee, Alba or Cirrus, and how long is each?",
+    "answer": "Alba: Alba 49 months, Cirrus 26 months",
+    "must": [
+      "\\b49\\b",
+      "\\b26\\b"
+    ],
+    "from": [
+      [
+        "bakery-machines.pdf",
+        5
+      ],
+      [
+        "bakery-machines.pdf",
+        7
+      ]
+    ],
+    "result": {
+      "answer": "I could not find the guarantee lengths for the Deck oven Alba or Cirrus in the documents.",
+      "steps": [],
+      "sources": [],
+      "error": "",
+      "seconds": 3.647,
+      "attempts": 3,
+      "right": false,
+      "cited": false
+    }
+  },
+  {
+    "id": 12,
+    "kind": "two machines",
+    "ask": "How many kilograms do the Alba dish washer and the Delta bread slicer weigh together?",
+    "answer": "206 kilograms",
+    "must": [
+      "\\b206\\b"
+    ],
+    "from": [
+      [
+        "bakery-machines.pdf",
+        17
+      ],
+      [
+        "bakery-machines.pdf",
+        12
+      ]
+    ],
+    "result": {
+      "answer": "The Dish washer Alba weighs 71 kilograms [2], and the Bread slicer Delta weighs 135 kilograms [3]. Together, they weigh 206 kilograms.",
+      "steps": [],
+      "sources": [
+        [
+          "bakery-machines.pdf",
+          17
+        ],
+        [
+          "bakery-machines.pdf",
+          12
+        ]
+      ],
+      "error": "",
+      "seconds": 1.65,
+      "attempts": 1,
+      "right": true,
+      "cited": true
+    }
+  },
+  {
+    "id": 13,
+    "kind": "not in the document",
+    "ask": "What does the Alba deck oven cost?",
+    "answer": "The document does not say",
+    "refuse": true,
+    "result": {
+      "answer": "I could not find the price of the Alba deck oven in the documents.",
+      "steps": [],
+      "sources": [],
+      "error": "",
+      "seconds": 3.281,
+      "attempts": 1,
+      "right": true,
+      "cited": null
+    }
+  },
+  {
+    "id": 14,
+    "kind": "not in the document",
+    "ask": "How long is the guarantee on the Everest dough mixer?",
+    "answer": "The document does not say",
+    "refuse": true,
+    "result": {
+      "answer": "I could not find it in the documents.",
+      "steps": [],
+      "sources": [],
+      "error": "",
+      "seconds": 3.49,
+      "attempts": 1,
+      "right": true,
+      "cited": null
+    }
+  }
+]

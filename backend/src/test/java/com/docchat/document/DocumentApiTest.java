@@ -264,11 +264,27 @@ class DocumentApiTest {
         for (String origin : List.of("http://localhost:4200", "https://evil.example")) {
             boolean own = origin.contains("localhost");
             mvc.perform(options("/api/chat").header("Origin", origin).header("Access-Control-Request-Method", "POST")
-                    .header("Access-Control-Request-Headers", "X-Session-Id"))
+                    .header("Access-Control-Request-Headers", "X-Session-Id, X-Time-Zone"))
                     .andExpect(own ? status().isOk() : status().isForbidden());
             mvc.perform(get("/api/documents").header("Origin", origin).header(DocumentController.SESSION, alice))
                     .andExpect(own ? status().isOk() : status().isForbidden());
         }
+    }
+
+    @Test
+    void refusesEverythingThatUsesGeminiWhereDocChatIsNotOffered() throws Exception {
+        for (var request : List.of(multipart("/api/documents").file(file("a.txt", new byte[] {'H', 'i'})),
+                post("/api/chat").contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"Hi\"}"),
+                post("/api/search").contentType(MediaType.APPLICATION_JSON).content("{\"query\":\"Hi\"}"),
+                post("/api/documents/" + UUID.randomUUID() + "/summary"))) {
+            mvc.perform(request.header(DocumentController.SESSION, alice).header("X-Time-Zone", "Europe/Berlin")
+                    .header("Origin", "http://localhost:4200"))
+                    .andExpect(status().isUnavailableForLegalReasons())
+                    .andExpect(jsonPath("$.detail").value(containsString("not offered")));
+        }
+        mvc.perform(get("/api/documents").header(DocumentController.SESSION, alice)
+                .header("X-Time-Zone", "Europe/Berlin")).andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
     }
 
     @Test

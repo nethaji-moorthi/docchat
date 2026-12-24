@@ -43,7 +43,13 @@
                   "maximumError": "8kB"
                 }
               ],
-              "outputHashing": "all"
+              "outputHashing": "all",
+              "fileReplacements": [
+                {
+                  "replace": "src/app/api-address.ts",
+                  "with": "src/app/api-address.production.ts"
+                }
+              ]
             },
             "development": {
               "optimization": false,

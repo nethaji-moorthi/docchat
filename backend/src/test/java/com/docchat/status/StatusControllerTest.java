@@ -20,6 +20,15 @@ class StatusControllerTest {
         mvc.perform(get("/api/status"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.app").value("docchat"))
-                .andExpect(jsonPath("$.status").value("UP"));
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.offered").value(true));
+    }
+
+    @Test
+    void saysWhereDocChatIsNotOffered() throws Exception {
+        mvc.perform(get("/api/status").header("X-Time-Zone", "Europe/London"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.offered").value(false));
     }
 }
