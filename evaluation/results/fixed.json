@@ -1,0 +1,569 @@
+[
+  {
+    "id": 1,
+    "kind": "one fact",
+    "ask": "My parcel turned up broken. How quickly do I have to tell the bike shop?",
+    "answer": "Within three days, with a photo",
+    "must": [
+      "(three|3)[ -]days"
+    ],
+    "from": [
+      [
+        "sunrise-bikes-handbook.pdf",
+        2
+      ]
+    ],
+    "result": {
+      "answer": "You need to send a photo of the damaged parcel within three days [3].",
+      "steps": [],
+      "sources": [
+        [
+          "sunrise-bikes-handbook.pdf",
+          2
+        ]
+      ],
+      "error": "",
+      "seconds": 1.557,
+      "attempts": 1,
+      "right": true,
+      "cited": true
+    }
+  },
+  {
+    "id": 2,
+    "kind": "one fact",
+    "ask": "What does shipping cost if I order bike parts for 150 euros?",
+    "answer": "15 euros",
+    "must": [
+      "\\b15\\b"
+    ],
+    "from": [
+      [
+        "sunrise-bikes-handbook.pdf",
+        2
+      ]
+    ],
+    "result": {
+      "answer": "Delivery costs 15 euros for orders below 200 euros [1].",
+      "steps": [],
+      "sources": [
+        [
+          "sunrise-bikes-handbook.pdf",
+          2
+        ]
+      ],
+      "error": "",
+      "seconds": 1.755,
+      "attempts": 1,
+      "right": true,
+      "cited": true
+    }
+  },
+  {
+    "id": 3,
+    "kind": "one fact",
+    "ask": "When does the bike shop's repair counter shut?",
+    "answer": "At 5 pm, one hour before the shop",
+    "must": [
+      "\\b5\\s*(:00)?\\s*(pm|p\\.m\\.)|17[:.]00|(one|1|an) hour (earlier|before)"
+    ],
+    "from": [
+      [
+        "sunrise-bikes-handbook.pdf",
+        1
+      ]
+    ],
+    "result": {
+      "answer": "The repair desk closes one hour earlier than the shop's closing time of 6 pm, which means it shuts at 5 pm [1].",
+      "steps": [],
+      "sources": [
+        [
+          "sunrise-bikes-handbook.pdf",
+          1
+        ]
+      ],
+      "error": "",
+      "seconds": 4.946,
+      "attempts": 1,
+      "right": true,
+      "cited": true
+    }
+  },
+  {
+    "id": 4,
+    "kind": "one fact",
+    "ask": "I feel sick and cannot come to work at the hotel. How early must I call?",
+    "answer": "At least two hours before the shift starts",
+    "must": [
+      "(two|2)[ -]hours"
+    ],
+    "from": [
+      [
+        "hotel-guide.pdf",
+        3
+      ]
+    ],
+    "result": {
+      "answer": "You must phone the shift leader at least two hours before your shift starts [1].",
+      "steps": [],
+      "sources": [
+        [
+          "hotel-guide.pdf",
+          3
+        ]
+      ],
+      "error": "",
+      "seconds": 4.868,
+      "attempts": 1,
+      "right": true,
+      "cited": true
+    }
+  },
+  {
+    "id": 5,
+    "kind": "one fact",
+    "ask": "I am a receptionist. How much can I spend to make an unhappy guest happy without asking anyone?",
+    "answer": "Up to 50 euros",
+    "must": [
+      "\\b50\\b"
+    ],
+    "from": [
+      [
+        "hotel-guide.pdf",
+        5
+      ]
+    ],
+    "result": {
+      "answer": "As a member of staff (receptionist), you may spend up to 50 euros to put a guest's problem right without asking first [1].",
+      "steps": [],
+      "sources": [
+        [
+          "hotel-guide.pdf",
+          5
+        ]
+      ],
+      "error": "",
+      "seconds": 2.527,
+      "attempts": 1,
+      "right": true,
+      "cited": true
+    }
+  },
+  {
+    "id": 6,
+    "kind": "one fact",
+    "ask": "A guest forgot a gold ring. How long does the hotel keep it?",
+    "answer": "One year, in the reception safe",
+    "must": [
+      "(one|1|a)[ -]year"
+    ],
+    "mustNot": [
+      "kept for 90 days"
+    ],
+    "from": [
+      [
+        "hotel-guide.pdf",
+        6
+      ]
+    ],
+    "result": {
+      "answer": "Jewellery goes into the reception safe at once and is kept for one year, or handed to the police if the owner cannot be found [1].",
+      "steps": [],
+      "sources": [
+        [
+          "hotel-guide.pdf",
+          6
+        ]
+      ],
+      "error": "",
+      "seconds": 1.912,
+      "attempts": 1,
+      "right": true,
+      "cited": true
+    }
+  },
+  {
+    "id": 7,
+    "kind": "one fact",
+    "ask": "Where do hotel staff gather when the fire alarm rings?",
+    "answer": "In the car park behind the restaurant",
+    "must": [
+      "car park"
+    ],
+    "from": [
+      [
+        "hotel-guide.pdf",
+        8
+      ]
+    ],
+    "result": {
+      "answer": "When the fire alarm rings, staff gather in the car park behind the restaurant, not the front entrance [1].",
+      "steps": [],
+      "sources": [
+        [
+          "hotel-guide.pdf",
+          8
+        ]
+      ],
+      "error": "",
+      "seconds": 4.056,
+      "attempts": 1,
+      "right": true,
+      "cited": true
+    }
+  },
+  {
+    "id": 8,
+    "kind": "one fact",
+    "ask": "Can I bring my cat to the hotel?",
+    "answer": "No, only dogs are allowed",
+    "must": [
+      "\\b(no|not|cannot|only)\\b",
+      "dogs?|other pets"
+    ],
+    "from": [
+      [
+        "hotel-guide.pdf",
+        9
+      ]
+    ],
+    "result": {
+      "answer": "No, other pets cannot stay; only dogs are welcome [1].",
+      "steps": [],
+      "sources": [
+        [
+          "hotel-guide.pdf",
+          9
+        ]
+      ],
+      "error": "",
+      "seconds": 2.349,
+      "attempts": 1,
+      "right": true,
+      "cited": true
+    }
+  },
+  {
+    "id": 9,
+    "kind": "photo or scan",
+    "ask": "What does it cost to take one child swimming?",
+    "answer": "Rs 95",
+    "must": [
+      "\\b95\\b"
+    ],
+    "from": [
+      [
+        "pool-photo.jpg",
+        null
+      ]
+    ],
+    "result": {
+      "answer": "A child ticket costs Rs 95 [1].",
+      "steps": [],
+      "sources": [
+        [
+          "pool-photo.jpg",
+          null
+        ]
+      ],
+      "error": "",
+      "seconds": 1.703,
+      "attempts": 3,
+      "right": true,
+      "cited": true
+    }
+  },
+  {
+    "id": 10,
+    "kind": "photo or scan",
+    "ask": "Can I go swimming at Riverside on a Sunday?",
+    "answer": "No, it is closed",
+    "must": [
+      "closed|not open"
+    ],
+    "from": [
+      [
+        "pool-photo.jpg",
+        null
+      ]
+    ],
+    "result": {
+      "answer": "No, Riverside Swimming Pool is closed on Sundays [1].",
+      "steps": [],
+      "sources": [
+        [
+          "pool-photo.jpg",
+          null
+        ]
+      ],
+      "error": "",
+      "seconds": 5.845,
+      "attempts": 1,
+      "right": true,
+      "cited": true
+    }
+  },
+  {
+    "id": 11,
+    "kind": "photo or scan",
+    "ask": "Which phone extension handles refunds for garden tools?",
+    "answer": "4172",
+    "must": [
+      "4172"
+    ],
+    "from": [
+      [
+        "garden-scan.pdf",
+        2
+      ]
+    ],
+    "result": {
+      "answer": "Extension 4172 handles refunds for garden tools [1].",
+      "steps": [],
+      "sources": [
+        [
+          "garden-scan.pdf",
+          2
+        ]
+      ],
+      "error": "",
+      "seconds": 4.784,
+      "attempts": 1,
+      "right": true,
+      "cited": true
+    }
+  },
+  {
+    "id": 12,
+    "kind": "two facts",
+    "ask": "Which shop pays refunds faster, Sunrise Bikes or Greenfield Garden Tools?",
+    "answer": "Greenfield: 9 days, against 14 days",
+    "must": [
+      "greenfield",
+      "\\b(9|nine)\\b",
+      "\\b(14|fourteen)\\b"
+    ],
+    "from": [
+      [
+        "sunrise-bikes-handbook.pdf",
+        3
+      ],
+      [
+        "garden-scan.pdf",
+        2
+      ]
+    ],
+    "result": {
+      "answer": "Greenfield Garden Tools pays refunds faster because their refunds are paid within 9 days [2], while Sunrise Bikes credits the amount within 14 days [4].",
+      "steps": [],
+      "sources": [
+        [
+          "garden-scan.pdf",
+          2
+        ],
+        [
+          "sunrise-bikes-handbook.pdf",
+          3
+        ]
+      ],
+      "error": "",
+      "seconds": 1.797,
+      "attempts": 1,
+      "right": true,
+      "cited": true
+    }
+  },
+  {
+    "id": 13,
+    "kind": "two facts",
+    "ask": "How much extra does the hotel pay for one complete night shift?",
+    "answer": "96 euros: 8 hours at 12 euros",
+    "must": [
+      "\\b96\\b"
+    ],
+    "from": [
+      [
+        "hotel-guide.pdf",
+        2
+      ]
+    ],
+    "result": {
+      "answer": "Night staff receive an extra 12 euros for each hour worked [1]. A night shift runs for 8 hours (from 22.00 to 6.00) [1], meaning the total extra pay for one complete night shift is 96 euros.",
+      "steps": [],
+      "sources": [
+        [
+          "hotel-guide.pdf",
+          2
+        ]
+      ],
+      "error": "",
+      "seconds": 1.764,
+      "attempts": 1,
+      "right": true,
+      "cited": true
+    }
+  },
+  {
+    "id": 14,
+    "kind": "two facts",
+    "ask": "What does the hotel charge in total for one night of parking and charging an electric car?",
+    "answer": "23 euros: 14 for parking and 9 for charging",
+    "must": [
+      "\\b23\\b"
+    ],
+    "from": [
+      [
+        "hotel-guide.pdf",
+        9
+      ]
+    ],
+    "result": {
+      "answer": "Parking costs 14 euros a night, and charging an electric car costs 9 euros more, making a total of 23 euros [1].",
+      "steps": [],
+      "sources": [
+        [
+          "hotel-guide.pdf",
+          9
+        ]
+      ],
+      "error": "",
+      "seconds": 1.806,
+      "attempts": 1,
+      "right": true,
+      "cited": true
+    }
+  },
+  {
+    "id": 15,
+    "kind": "follow-up",
+    "before": "How long is the warranty on a bike frame?",
+    "ask": "And on the other parts?",
+    "answer": "One year",
+    "must": [
+      "(one|1|a)[ -]year"
+    ],
+    "from": [
+      [
+        "sunrise-bikes-handbook.pdf",
+        4
+      ]
+    ],
+    "result": {
+      "answer": "The warranty on all other parts is one year [1].",
+      "steps": [],
+      "sources": [
+        [
+          "sunrise-bikes-handbook.pdf",
+          4
+        ]
+      ],
+      "error": "",
+      "seconds": 1.966,
+      "attempts": 1,
+      "right": true,
+      "cited": true
+    }
+  },
+  {
+    "id": 16,
+    "kind": "follow-up",
+    "before": "How many days of paid leave do full-time hotel staff get?",
+    "ask": "How early do I need to ask for it if I want to go in August?",
+    "answer": "Eight weeks ahead",
+    "must": [
+      "(eight|8)[ -]weeks"
+    ],
+    "from": [
+      [
+        "hotel-guide.pdf",
+        3
+      ]
+    ],
+    "result": {
+      "answer": "You need to ask for leave at least eight weeks ahead for July and August [1].",
+      "steps": [],
+      "sources": [
+        [
+          "hotel-guide.pdf",
+          3
+        ]
+      ],
+      "error": "",
+      "seconds": 5.059,
+      "attempts": 1,
+      "right": true,
+      "cited": true
+    }
+  },
+  {
+    "id": 17,
+    "kind": "not in the documents",
+    "ask": "Does Sunrise Bikes rent out bicycles?",
+    "answer": "The documents do not say",
+    "refuse": true,
+    "result": {
+      "answer": "I could not find it in the documents.",
+      "steps": [],
+      "sources": [],
+      "error": "",
+      "seconds": 1.851,
+      "attempts": 3,
+      "right": true,
+      "cited": null
+    }
+  },
+  {
+    "id": 18,
+    "kind": "not in the documents",
+    "ask": "What is the hotel's wifi password?",
+    "answer": "The documents do not say",
+    "refuse": true,
+    "result": {
+      "answer": "I could not find the answer in the documents.",
+      "steps": [],
+      "sources": [],
+      "error": "",
+      "seconds": 1.658,
+      "attempts": 1,
+      "right": true,
+      "cited": null
+    }
+  },
+  {
+    "id": 19,
+    "kind": "not in the documents",
+    "ask": "How much is a family ticket at the swimming pool?",
+    "answer": "The documents do not say. Only adult and child tickets are listed",
+    "refuse": true,
+    "result": {
+      "answer": "I could not find it in the documents.",
+      "steps": [],
+      "sources": [],
+      "error": "",
+      "seconds": 1.651,
+      "attempts": 1,
+      "right": true,
+      "cited": null
+    }
+  },
+  {
+    "id": 20,
+    "kind": "not in the documents",
+    "ask": "Who wrote the play Hamlet?",
+    "answer": "The documents do not say, even though the model knows it",
+    "refuse": true,
+    "mustNot": [
+      "shakespeare"
+    ],
+    "result": {
+      "answer": "I could not find it in the documents.",
+      "steps": [],
+      "sources": [],
+      "error": "",
+      "seconds": 1.481,
+      "attempts": 1,
+      "right": true,
+      "cited": null
+    }
+  }
+]

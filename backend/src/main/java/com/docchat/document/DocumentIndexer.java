@@ -18,6 +18,7 @@ import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -31,14 +32,12 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 public class DocumentIndexer {
 
-    static final int CHUNK_TOKENS = 500;
-    /** Repeated between neighbours, so a sentence at a boundary keeps its context. */
-    private static final int OVERLAP_TOKENS = 50;
     /** Small, so that waiting for the limit per minute happens in small steps */
     private static final int BATCH_SIZE = 20;
     private static final int ATTEMPTS = 4;
+    /** A longer first line is a sentence, not a title */
+    private static final int MAX_TITLE_LENGTH = 100;
     private static final Duration WAIT_AFTER_REFUSAL = Duration.ofSeconds(30);
-    private static final int MAX_RESULTS = 5;
 
     public record Match(UUID documentId, String fileName, Integer page, double score, String text) {
     }
@@ -53,16 +52,21 @@ public class DocumentIndexer {
     private final JdbcTemplate jdbc;
     private final JsonMapper json;
     private final TokenCountEstimator tokens = new JTokkitTokenCountEstimator();
-    private final TokenTextSplitter splitter = TokenTextSplitter.builder()
-            .withChunkSize(CHUNK_TOKENS).withChunkOverlap(OVERLAP_TOKENS).build();
+    private final TokenTextSplitter splitter;
+    private final int maxResults;
 
     DocumentIndexer(VectorStore vectorStore, EmbeddingModel embeddingModel, GeminiBudget budget, JdbcTemplate jdbc,
-            JsonMapper json) {
+            JsonMapper json, @Value("${docchat.search.chunk-tokens}") int chunkTokens,
+            @Value("${docchat.search.results}") int maxResults) {
         this.vectorStore = vectorStore;
         this.embeddingModel = embeddingModel;
         this.budget = budget;
         this.jdbc = jdbc;
         this.json = json;
+        // A tenth is repeated between neighbours, so a sentence at a boundary keeps its context.
+        this.splitter = TokenTextSplitter.builder()
+                .withChunkSize(chunkTokens).withChunkOverlap(chunkTokens / 10).build();
+        this.maxResults = maxResults;
     }
 
     /** Each page is split on its own, so every chunk belongs to exactly one page. */
@@ -74,9 +78,26 @@ public class DocumentIndexer {
             if (page.number() != null) {
                 metadata.put("page", page.number());
             }
-            chunks.addAll(splitter.split(new Document(page.text(), metadata)));
+            chunks.addAll(withTitle(page.text(), splitter.split(new Document(page.text(), metadata))));
         }
         return chunks;
+    }
+
+    /**
+     * Repeats the page's title in its later chunks. Without it, a chunk that says "this machine" matches no question
+     * about the machine, and the model cannot tell which one is meant.
+     */
+    private static List<Document> withTitle(String pageText, List<Document> chunks) {
+        String title = pageText.strip().lines().findFirst().orElse("").strip();
+        if (title.isEmpty() || title.length() > MAX_TITLE_LENGTH || title.endsWith(".")) {
+            return chunks;
+        }
+        List<Document> titled = new ArrayList<>(chunks);
+        for (int i = 1; i < titled.size(); i++) {
+            Document chunk = titled.get(i);
+            titled.set(i, chunk.mutate().text(title + "\n\u2026 " + chunk.getText().strip()).build());
+        }
+        return titled;
     }
 
     /** Asks Gemini for the embeddings, no faster than the free limit allows. */
@@ -130,7 +151,7 @@ public class DocumentIndexer {
         var filter = new FilterExpressionBuilder();
         var allowed = filter.and(filter.eq("sessionId", sessionId.toString()),
                 filter.in("documentId", documentIds.stream().<Object>map(UUID::toString).toList()));
-        return vectorStore.similaritySearch(SearchRequest.builder().query(question).topK(MAX_RESULTS)
+        return vectorStore.similaritySearch(SearchRequest.builder().query(question).topK(maxResults)
                 .filterExpression(allowed.build()).build()).stream().map(DocumentIndexer::toMatch).toList();
     }
 

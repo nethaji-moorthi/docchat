@@ -1,6 +1,6 @@
 # Phase 6: Safe to publish
 
-**Status:** built and tested on a PC; GitHub Actions still to do. [Back to the plan](README.md)
+**Status:** built and tested, not merged. [Back to the plan](README.md)
 
 **Goal:** strangers can use DocChat without using up the free Gemini limit, filling the database or leaving their documents behind.
 
@@ -101,7 +101,7 @@ From Google AI Studio on 2026-12-24, free tier:
 ## Step 7: Review and save
 - [x] Check that no key or connection string is in the logs or changes
 - [x] Update the README, with the limits written for visitors
-- [ ] Commit and push, each after approval
+- [x] Commit and push, each after approval
 
 ## Risks
 

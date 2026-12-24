@@ -1,0 +1,22 @@
+[
+  {"id": 1, "kind": "one fact", "ask": "My parcel turned up broken. How quickly do I have to tell the bike shop?", "answer": "Within three days, with a photo", "must": ["(three|3)[ -]days"], "from": [["sunrise-bikes-handbook.pdf", 2]]},
+  {"id": 2, "kind": "one fact", "ask": "What does shipping cost if I order bike parts for 150 euros?", "answer": "15 euros", "must": ["\\b15\\b"], "from": [["sunrise-bikes-handbook.pdf", 2]]},
+  {"id": 3, "kind": "one fact", "ask": "When does the bike shop's repair counter shut?", "answer": "At 5 pm, one hour before the shop", "must": ["\\b5\\s*(:00)?\\s*(pm|p\\.m\\.)|17[:.]00|(one|1|an) hour (earlier|before)"], "from": [["sunrise-bikes-handbook.pdf", 1]]},
+  {"id": 4, "kind": "one fact", "ask": "I feel sick and cannot come to work at the hotel. How early must I call?", "answer": "At least two hours before the shift starts", "must": ["(two|2)[ -]hours"], "from": [["hotel-guide.pdf", 3]]},
+  {"id": 5, "kind": "one fact", "ask": "I am a receptionist. How much can I spend to make an unhappy guest happy without asking anyone?", "answer": "Up to 50 euros", "must": ["\\b50\\b"], "from": [["hotel-guide.pdf", 5]]},
+  {"id": 6, "kind": "one fact", "ask": "A guest forgot a gold ring. How long does the hotel keep it?", "answer": "One year, in the reception safe", "must": ["(one|1|a)[ -]year"], "mustNot": ["kept for 90 days"], "from": [["hotel-guide.pdf", 6]]},
+  {"id": 7, "kind": "one fact", "ask": "Where do hotel staff gather when the fire alarm rings?", "answer": "In the car park behind the restaurant", "must": ["car park"], "from": [["hotel-guide.pdf", 8]]},
+  {"id": 8, "kind": "one fact", "ask": "Can I bring my cat to the hotel?", "answer": "No, only dogs are allowed", "must": ["\\b(no|not|cannot|only)\\b", "dogs?|other pets"], "from": [["hotel-guide.pdf", 9]]},
+  {"id": 9, "kind": "photo or scan", "ask": "What does it cost to take one child swimming?", "answer": "Rs 95", "must": ["\\b95\\b"], "from": [["pool-photo.jpg", null]]},
+  {"id": 10, "kind": "photo or scan", "ask": "Can I go swimming at Riverside on a Sunday?", "answer": "No, it is closed", "must": ["closed|not open"], "from": [["pool-photo.jpg", null]]},
+  {"id": 11, "kind": "photo or scan", "ask": "Which phone extension handles refunds for garden tools?", "answer": "4172", "must": ["4172"], "from": [["garden-scan.pdf", 2]]},
+  {"id": 12, "kind": "two facts", "ask": "Which shop pays refunds faster, Sunrise Bikes or Greenfield Garden Tools?", "answer": "Greenfield: 9 days, against 14 days", "must": ["greenfield", "\\b(9|nine)\\b", "\\b(14|fourteen)\\b"], "from": [["sunrise-bikes-handbook.pdf", 3], ["garden-scan.pdf", 2]]},
+  {"id": 13, "kind": "two facts", "ask": "How much extra does the hotel pay for one complete night shift?", "answer": "96 euros: 8 hours at 12 euros", "must": ["\\b96\\b"], "from": [["hotel-guide.pdf", 2]]},
+  {"id": 14, "kind": "two facts", "ask": "What does the hotel charge in total for one night of parking and charging an electric car?", "answer": "23 euros: 14 for parking and 9 for charging", "must": ["\\b23\\b"], "from": [["hotel-guide.pdf", 9]]},
+  {"id": 15, "kind": "follow-up", "before": "How long is the warranty on a bike frame?", "ask": "And on the other parts?", "answer": "One year", "must": ["(one|1|a)[ -]year"], "from": [["sunrise-bikes-handbook.pdf", 4]]},
+  {"id": 16, "kind": "follow-up", "before": "How many days of paid leave do full-time hotel staff get?", "ask": "How early do I need to ask for it if I want to go in August?", "answer": "Eight weeks ahead", "must": ["(eight|8)[ -]weeks"], "from": [["hotel-guide.pdf", 3]]},
+  {"id": 17, "kind": "not in the documents", "ask": "Does Sunrise Bikes rent out bicycles?", "answer": "The documents do not say", "refuse": true},
+  {"id": 18, "kind": "not in the documents", "ask": "What is the hotel's wifi password?", "answer": "The documents do not say", "refuse": true},
+  {"id": 19, "kind": "not in the documents", "ask": "How much is a family ticket at the swimming pool?", "answer": "The documents do not say. Only adult and child tickets are listed", "refuse": true},
+  {"id": 20, "kind": "not in the documents", "ask": "Who wrote the play Hamlet?", "answer": "The documents do not say, even though the model knows it", "refuse": true, "mustNot": ["shakespeare"]}
+]
