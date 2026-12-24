@@ -4,7 +4,7 @@ import { Api, ApiError, DocumentInfo } from './api';
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const POLL_MS = 2000;
-export const ACCEPTED = ['.pdf', '.docx', '.txt'];
+export const ACCEPTED = ['.pdf', '.docx', '.txt', '.jpg', '.jpeg', '.png', '.webp'];
 export const SAMPLE_NAME = 'sunrise-bikes-handbook.pdf';
 
 @Injectable({ providedIn: 'root' })
@@ -116,7 +116,7 @@ export class DocumentStore {
 /** Quick checks that save an upload. The server checks again, from the content. */
 export function checkFile(file: File): string | null {
   if (!ACCEPTED.some((type) => file.name.toLowerCase().endsWith(type))) {
-    return 'Only PDF, Word (.docx) and plain text files are supported.';
+    return 'Only PDF, Word (.docx), plain text, JPEG, PNG and WebP files are supported.';
   }
   if (file.size > MAX_BYTES) {
     return 'The file is larger than 10 MB.';

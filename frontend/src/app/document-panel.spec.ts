@@ -12,6 +12,7 @@ const HANDBOOK: DocumentInfo = {
   status: 'READY',
   error: null,
   pageCount: 5,
+  readFromImage: false,
 };
 
 describe('DocumentPanel', () => {
@@ -42,11 +43,12 @@ describe('DocumentPanel', () => {
 
   it('deletes a document, and its passages, only after confirmation', async () => {
     api.messages.mockResolvedValue([
-      { role: 'USER', text: 'Q', sources: [] },
+      { role: 'USER', text: 'Q', sources: [], steps: [] },
       {
         role: 'ASSISTANT',
         text: 'A [1]',
         sources: [{ number: 1, documentId: 'a', fileName: 'handbook.pdf', page: 3, text: 'Quote' }],
+        steps: [],
       },
     ]);
     const chat = TestBed.inject(ChatStore);
@@ -80,6 +82,15 @@ describe('DocumentPanel', () => {
       'Could not reach the server.',
     );
     expect(page.querySelector('.name')?.textContent).toBe('handbook.pdf');
+  });
+
+  it('says when AI read the text from an image', async () => {
+    const { page } = await show(HANDBOOK, { ...HANDBOOK, id: 'b', readFromImage: true });
+    const details = [...page.querySelectorAll('.detail')].map((d) => d.textContent);
+    expect(details).toEqual([
+      'Ready, 5 pages',
+      'Ready, 5 pages. Read from an image, so check important details.',
+    ]);
   });
 
   it('lets a failed document be deleted, but not summarized', async () => {

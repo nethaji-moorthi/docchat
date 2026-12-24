@@ -32,8 +32,9 @@ export class DocumentPanel {
     }
   }
 
-  protected readyText({ pageCount }: DocumentInfo): string {
-    return pageCount ? `Ready, ${pageCount} ${pageCount === 1 ? 'page' : 'pages'}` : 'Ready';
+  protected readyText({ pageCount, readFromImage }: DocumentInfo): string {
+    const pages = pageCount ? `, ${pageCount} ${pageCount === 1 ? 'page' : 'pages'}` : '';
+    return `Ready${pages}${readFromImage ? '. Read from an image, so check important details.' : ''}`;
   }
 
   protected choose(input: HTMLInputElement): void {

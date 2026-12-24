@@ -55,6 +55,16 @@ h4 {
   font-size: 0.9rem;
 }
 
+.steps {
+  margin: 0 0 0.75rem;
+  padding-left: 0.8rem;
+  border-left: 3px solid var(--line);
+  color: var(--muted);
+  font-size: 0.9rem;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
 .sources {
   margin: 0 0 0.5rem;
   padding-left: 1.6rem;

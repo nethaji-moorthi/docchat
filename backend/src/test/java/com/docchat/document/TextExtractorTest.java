@@ -2,6 +2,13 @@ package com.docchat.document;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -21,7 +28,8 @@ class TextExtractorTest {
     @TempDir
     Path folder;
 
-    private final TextExtractor extractor = new TextExtractor();
+    private final ImageTranscriber transcriber = mock();
+    private final TextExtractor extractor = new TextExtractor(transcriber);
 
     @Test
     void keepsPageNumbersAndSkipsBlankPages() throws Exception {
@@ -29,6 +37,47 @@ class TextExtractorTest {
 
         assertThat(extracted.pageCount()).isEqualTo(3);
         assertThat(extracted.pages()).containsExactly(new Page(1, "First page"), new Page(3, "Third page"));
+        assertThat(extracted.readFromImage()).isFalse();
+        verifyNoInteractions(transcriber);
+    }
+
+    @Test
+    void readsScannedPagesWithAiAndKeepsEveryPageNumber() throws Exception {
+        when(transcriber.transcribe(any(), eq("image/jpeg"))).thenReturn("From page two", "From page four");
+
+        byte[] typed = SampleFiles.pdf("First page", "", "Third page", "", "");
+        var extracted = read(SampleFiles.withScannedPages(typed, 2, 4));
+
+        assertThat(extracted.pages()).containsExactly(new Page(1, "First page"), new Page(2, "From page two"),
+                new Page(3, "Third page"), new Page(4, "From page four"));
+        assertThat(extracted.readFromImage()).isTrue();
+        verify(transcriber, times(2)).transcribe(any(), any());
+    }
+
+    @Test
+    void refusesTooManyScannedPagesBeforeCallingTheModel() throws Exception {
+        String[] empty = new String[11];
+        Arrays.fill(empty, "");
+        assertRefused(SampleFiles.withScannedPages(SampleFiles.pdf(empty), 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11),
+                "11 scanned pages. The limit is 10");
+        verifyNoInteractions(transcriber);
+    }
+
+    @Test
+    void readsAPictureOrSaysThatItCannot() throws Exception {
+        when(transcriber.transcribe(any(), eq("image/png"))).thenReturn("Opening hours", " ");
+
+        var extracted = read(SampleFiles.png());
+
+        assertThat(extracted.pages()).containsExactly(new Page(null, "Opening hours"));
+        assertThat(extracted.readFromImage()).isTrue();
+        assertRefused(SampleFiles.png(), "No text was found");
+    }
+
+    @Test
+    void doesNotHideAScannedPageItCouldNotRead() throws Exception {
+        when(transcriber.transcribe(any(), any())).thenReturn("");
+        assertRefused(SampleFiles.withScannedPages(SampleFiles.pdf("Text", ""), 2), "scanned page 2");
     }
 
     @Test
@@ -46,7 +95,7 @@ class TextExtractorTest {
 
     @Test
     void explainsFilesItCannotIndex() throws Exception {
-        assertRefused(SampleFiles.pdf("", ""), "Scanned documents");
+        assertRefused(SampleFiles.pdf("", ""), "No text was found");
         assertRefused(SampleFiles.protectedPdf("secret", "Hidden text"), "password");
         String[] tooMany = new String[51];
         Arrays.fill(tooMany, "text");

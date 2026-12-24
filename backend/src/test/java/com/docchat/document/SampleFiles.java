@@ -1,11 +1,15 @@
 package com.docchat.document;
 
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
+import javax.imageio.ImageIO;
+
+import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -13,8 +17,9 @@ import org.apache.pdfbox.pdmodel.encryption.AccessPermission;
 import org.apache.pdfbox.pdmodel.encryption.StandardProtectionPolicy;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts.FontName;
+import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 
-/** Small files made in memory. An empty page text gives a page like a scan: no text on it. */
+/** Small files made in memory. */
 final class SampleFiles {
 
     private SampleFiles() {
@@ -22,6 +27,34 @@ final class SampleFiles {
 
     static byte[] pdf(String... pageTexts) throws IOException {
         return protectedPdf(null, pageTexts);
+    }
+
+    /** The same file, except that the given pages hold only a picture, like a scan. */
+    static byte[] withScannedPages(byte[] file, int... pageNumbers) throws IOException {
+        try (PDDocument pdf = Loader.loadPDF(file); var out = new ByteArrayOutputStream()) {
+            var picture = LosslessFactory.createFromImage(pdf, picture());
+            for (int number : pageNumbers) {
+                try (var content = new PDPageContentStream(pdf, pdf.getPage(number - 1))) {
+                    content.drawImage(picture, 50, 300, 400, 300);
+                }
+            }
+            pdf.save(out);
+            return out.toByteArray();
+        }
+    }
+
+    static byte[] png() throws IOException {
+        var out = new ByteArrayOutputStream();
+        ImageIO.write(picture(), "png", out);
+        return out.toByteArray();
+    }
+
+    private static BufferedImage picture() {
+        var image = new BufferedImage(40, 30, BufferedImage.TYPE_INT_RGB);
+        for (int x = 0; x < 20; x++) {
+            image.setRGB(x, 10, 0xFFFFFF);
+        }
+        return image;
     }
 
     static byte[] protectedPdf(String password, String... pageTexts) throws IOException {

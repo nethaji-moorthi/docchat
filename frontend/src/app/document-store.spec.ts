@@ -9,6 +9,7 @@ const doc = (id: string, status: DocumentInfo['status']): DocumentInfo => ({
   status,
   error: null,
   pageCount: 1,
+  readFromImage: false,
 });
 
 describe('DocumentStore', () => {
@@ -49,13 +50,13 @@ describe('DocumentStore', () => {
     api.upload.mockRejectedValueOnce(new ApiError('Only PDF'));
     await store.upload([
       new File(['x'], 'fake.pdf'),
-      new File(['x'], 'photo.png'),
+      new File(['x'], 'song.mp3'),
       new File(['x'], 'ok.TXT'),
     ]);
     expect(api.upload).toHaveBeenCalledTimes(2);
     expect(store.problems()).toEqual([
       'fake.pdf: Only PDF',
-      'photo.png: Only PDF, Word (.docx) and plain text files are supported.',
+      'song.mp3: Only PDF, Word (.docx), plain text, JPEG, PNG and WebP files are supported.',
     ]);
     expect(store.uploading()).toBe(0);
   });
@@ -64,5 +65,6 @@ describe('DocumentStore', () => {
     expect(checkFile(new File([], 'a.txt'))).toContain('empty');
     expect(checkFile(new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'a.pdf'))).toContain('10 MB');
     expect(checkFile(new File(['x'], 'a.docx'))).toBeNull();
+    expect(checkFile(new File(['x'], 'Photo.JPG'))).toBeNull();
   });
 });

@@ -7,7 +7,7 @@ import java.util.UUID;
 import java.util.function.Function;
 
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.client.ChatClient.ChatClientRequestSpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -23,7 +23,7 @@ import reactor.core.scheduler.Schedulers;
 @Service
 public class ChatService {
 
-    /** One server-sent event: "token" for a piece of text, "sources" once at the end. */
+    /** One server-sent event: "tool" for a step, "token" for a piece of text, "sources" once at the end. */
     record Event(String name, Object data) {
     }
 
@@ -38,10 +38,12 @@ public class ChatService {
     private final MessageRepository messages;
     private final Duration timeout;
     private final int summaryMaxCharacters;
+    private final boolean agent;
 
     ChatService(ChatClient.Builder builder, GeminiAccess gemini, DocumentService documents, DocumentIndexer indexer,
             MessageRepository messages, @Value("${docchat.ai.timeout}") Duration timeout,
-            @Value("${docchat.ai.summary-max-characters}") int summaryMaxCharacters) {
+            @Value("${docchat.ai.summary-max-characters}") int summaryMaxCharacters,
+            @Value("${docchat.ai.agent}") boolean agent) {
         this.chatClient = builder.build();
         this.gemini = gemini;
         this.documents = documents;
@@ -49,9 +51,10 @@ public class ChatService {
         this.messages = messages;
         this.timeout = timeout;
         this.summaryMaxCharacters = summaryMaxCharacters;
+        this.agent = agent;
     }
 
-    /** Finds the closest passages and streams an answer based only on them. */
+    /** Streams an answer based only on the visitor's documents. */
     Flux<Event> answer(UUID sessionId, String question, List<UUID> documentIds) {
         gemini.requireConfigured();
         return inBackground(Flux.defer(() -> {
@@ -60,10 +63,27 @@ public class ChatService {
                         sources(List.of()));
             }
             var history = messages.findLatest(sessionId, HISTORY_MESSAGES);
-            var passages = indexer.search(sessionId, searchText(history, question), documentIds);
-            return stream(sessionId, question, Prompts.forAnswer(history, passages, question),
-                    answer -> Prompts.citedSources(answer, passages));
+            return agent ? answerWithTools(sessionId, question, documentIds, history)
+                    : answerFromOneSearch(sessionId, question, documentIds, history);
         }));
+    }
+
+    /** The model chooses what to look up, and can look again, before it answers. */
+    private Flux<Event> answerWithTools(UUID sessionId, String question, List<UUID> documentIds,
+            List<ChatMessage> history) {
+        var steps = new AnswerSteps();
+        var tools = new DocumentTools(sessionId, documentIds, documents, indexer, steps, summaryMaxCharacters);
+        return stream(sessionId, question,
+                chatClient.prompt().messages(Prompts.forAgent(history, question)).tools(tools),
+                steps, answer -> Prompts.citedSources(answer, tools.passages()));
+    }
+
+    /** Always searches exactly once, which takes one model call instead of two or more. */
+    private Flux<Event> answerFromOneSearch(UUID sessionId, String question, List<UUID> documentIds,
+            List<ChatMessage> history) {
+        var passages = indexer.search(sessionId, searchText(history, question), documentIds);
+        return stream(sessionId, question, chatClient.prompt().messages(Prompts.forAnswer(history, passages, question)),
+                new AnswerSteps(), answer -> Prompts.citedSources(answer, passages));
     }
 
     /** Sends the whole text, because a few passages would miss most of the document. */
@@ -75,7 +95,8 @@ public class ChatService {
                     "This document is too long to summarize. You can still ask questions about it.");
         }
         return inBackground(stream(sessionId, "Summarize " + document.fileName(),
-                Prompts.forSummary(document.fileName(), document.text()), answer -> List.of()));
+                chatClient.prompt().messages(Prompts.forSummary(document.fileName(), document.text())),
+                new AnswerSteps(), answer -> List.of()));
     }
 
     List<ChatMessage> conversation(UUID sessionId) {
@@ -87,20 +108,19 @@ public class ChatService {
         messages.deleteAll(sessionId);
     }
 
-    private Flux<Event> stream(UUID sessionId, String question, List<Message> prompt,
+    private Flux<Event> stream(UUID sessionId, String question, ChatClientRequestSpec request, AnswerSteps steps,
             Function<String, List<Source>> findSources) {
         return Flux.defer(() -> {
             StringBuilder answer = new StringBuilder();
-            return chatClient.prompt().messages(prompt).stream().content()
-                    .doOnNext(answer::append)
-                    .map(ChatService::token)
+            return steps.mergedWith(ToolIdFilter.apply(request.stream().content())
+                    .doOnNext(answer::append).map(ChatService::token))
                     // Runs only when the model finishes normally, so half an answer is never saved.
                     .concatWith(Flux.defer(() -> {
                         if (answer.toString().isBlank()) {
                             return Flux.error(new IllegalStateException("The model returned an empty answer"));
                         }
                         var cited = findSources.apply(answer.toString());
-                        messages.save(sessionId, question, answer.toString(), cited);
+                        messages.save(sessionId, question, answer.toString(), cited, steps.texts());
                         return Flux.just(sources(cited));
                     }));
         });

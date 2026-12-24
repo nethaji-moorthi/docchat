@@ -53,6 +53,6 @@ class PromptsTest {
     }
 
     private static ChatMessage message(ChatMessage.Role role, String text) {
-        return new ChatMessage(role, text, List.of(), Instant.EPOCH);
+        return new ChatMessage(role, text, List.of(), List.of(), Instant.EPOCH);
     }
 }

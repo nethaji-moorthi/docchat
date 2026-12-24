@@ -23,6 +23,13 @@
     @for (exchange of chat.exchanges(); track exchange.id) {
       <article>
         <h3>{{ exchange.question }}</h3>
+        @if (exchange.steps.length) {
+          <ol class="steps" aria-label="How this answer was found">
+            @for (step of exchange.steps; track $index) {
+              <li>{{ step }}</li>
+            }
+          </ol>
+        }
         <app-answer-text
           [text]="exchange.answer"
           [sources]="exchange.sources"

@@ -8,6 +8,8 @@ export interface DocumentInfo {
   status: 'PROCESSING' | 'READY' | 'FAILED';
   error: string | null;
   pageCount: number | null;
+  /** AI read some of the text from a picture, so it may contain mistakes. */
+  readFromImage: boolean;
 }
 
 /** A passage that an answer cited as [number]. The text is null once its document is deleted. */
@@ -23,9 +25,14 @@ export interface SavedMessage {
   role: 'USER' | 'ASSISTANT';
   text: string;
   sources: Source[];
+  steps: string[];
 }
 
-export type AnswerEvent = { kind: 'text'; text: string } | { kind: 'sources'; sources: Source[] };
+/** A step is something the model did to find the answer, such as a search. */
+export type AnswerEvent =
+  | { kind: 'text'; text: string }
+  | { kind: 'step'; text: string }
+  | { kind: 'sources'; sources: Source[] };
 
 /** The message is written for the visitor. */
 export class ApiError extends Error {}
@@ -93,6 +100,8 @@ export class Api {
         const data = JSON.parse(event.data);
         if (event.name === 'token') {
           yield { kind: 'text', text: data.text };
+        } else if (event.name === 'tool') {
+          yield { kind: 'step', text: data.text };
         } else if (event.name === 'sources') {
           yield { kind: 'sources', sources: data };
         } else if (event.name === 'error') {

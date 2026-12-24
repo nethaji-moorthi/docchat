@@ -8,6 +8,7 @@ export interface Exchange {
   question: string;
   answer: string;
   sources: Source[];
+  steps: string[];
   state: 'streaming' | 'done' | 'stopped' | 'failed';
   problem: string;
 }
@@ -36,7 +37,8 @@ export class ChatStore {
         if (message.role === 'USER') {
           earlier.push(this.newExchange(message.text, 'done'));
         } else if (earlier.length) {
-          Object.assign(earlier.at(-1)!, { answer: message.text, sources: message.sources });
+          const { text: answer, sources, steps } = message;
+          Object.assign(earlier.at(-1)!, { answer, sources, steps });
         }
       }
       this.exchanges.set(earlier);
@@ -105,9 +107,7 @@ export class ChatStore {
     this.exchanges.update((all) => [...all, exchange]);
     try {
       for await (const event of run(signal)) {
-        this.change(id, (e) =>
-          event.kind === 'text' ? { answer: e.answer + event.text } : { sources: event.sources },
-        );
+        this.change(id, (e) => afterEvent(e, event));
       }
       this.runs.delete(id);
       this.change(id, () => ({ state: 'done' }));
@@ -123,6 +123,17 @@ export class ChatStore {
   }
 
   private newExchange(question: string, state: Exchange['state']): Exchange {
-    return { id: this.nextId++, question, answer: '', sources: [], state, problem: '' };
+    return { id: this.nextId++, question, answer: '', sources: [], steps: [], state, problem: '' };
+  }
+}
+
+function afterEvent(exchange: Exchange, event: AnswerEvent): Partial<Exchange> {
+  switch (event.kind) {
+    case 'text':
+      return { answer: exchange.answer + event.text };
+    case 'step':
+      return { steps: [...exchange.steps, event.text] };
+    case 'sources':
+      return { sources: event.sources };
   }
 }
