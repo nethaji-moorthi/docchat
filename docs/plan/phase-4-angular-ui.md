@@ -1,6 +1,6 @@
 # Phase 4: Angular UI
 
-**Status:** built and tested on a PC; GitHub Actions still to do. [Back to the plan](README.md)
+**Status:** built and tested, not merged. [Back to the plan](README.md)
 
 **Goal:** a visitor opens one page, uploads a file, asks questions, and clicks a source to see the passage the answer came from. It works on a phone too.
 
@@ -89,7 +89,7 @@ On a phone, the documents move above the chat.
 - [x] A GitHub Actions workflow that tests and builds the frontend
 - [x] A live test in the browser with real Gemini: upload, ask, follow up, open a source, summarise, refresh
 
-- [ ] See the tests pass in GitHub Actions
+- [x] See the tests pass in GitHub Actions
 
 **Done when:** all tests pass on the PC and in GitHub Actions.
 
@@ -112,7 +112,7 @@ On a phone, the documents move above the chat.
 ## Step 9: Review and save
 - [x] Check that no key or connection string is in the changes
 - [x] Update the README with how to run the frontend
-- [ ] Commit and push, each after approval
+- [x] Commit and push, each after approval
 
 ## What testing found
 

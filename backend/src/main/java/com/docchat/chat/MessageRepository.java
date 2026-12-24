@@ -24,11 +24,12 @@ class MessageRepository {
     }
 
     /** One statement, so a question is never saved without its answer. */
-    void save(UUID sessionId, String question, String answer, List<Source> sources) {
+    void save(UUID sessionId, String question, String answer, List<Source> sources, List<String> steps) {
         jdbc.sql("""
-                INSERT INTO message (session_id, role, content, sources)
-                VALUES (?, 'USER', ?, '[]'), (?, 'ASSISTANT', ?, ?::jsonb)""")
-                .params(sessionId, question, sessionId, answer, json.writeValueAsString(sources)).update();
+                INSERT INTO message (session_id, role, content, sources, steps)
+                VALUES (?, 'USER', ?, '[]', '[]'), (?, 'ASSISTANT', ?, ?::jsonb, ?::jsonb)""")
+                .params(sessionId, question, sessionId, answer, json.writeValueAsString(sources),
+                        json.writeValueAsString(steps)).update();
     }
 
     void deleteAll(UUID sessionId) {
@@ -56,6 +57,7 @@ class MessageRepository {
                 .params(sessionId, limit)
                 .query((row, n) -> new ChatMessage(ChatMessage.Role.valueOf(row.getString("role")),
                         row.getString("content"), List.of(json.readValue(row.getString("sources"), Source[].class)),
+                        List.of(json.readValue(row.getString("steps"), String[].class)),
                         row.getObject("created_at", OffsetDateTime.class).toInstant()))
                 .list();
     }

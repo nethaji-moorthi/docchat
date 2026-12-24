@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
@@ -27,13 +28,13 @@ import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
-import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.embedding.Embedding;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.embedding.EmbeddingRequest;
 import org.springframework.ai.embedding.EmbeddingResponse;
+import org.springframework.ai.model.tool.ToolCallingChatOptions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -82,8 +83,8 @@ class DocumentApiTest {
         assertThat(jdbc.sql("SELECT current_database()").query(String.class).single()).isEqualTo("docchat_test");
         jdbc.sql("DELETE FROM document").update();
         jdbc.sql("DELETE FROM message").update();
-        when(chatModel.getOptions()).thenReturn(ChatOptions.builder().build());
-        when(chatModel.getDefaultOptions()).thenReturn(ChatOptions.builder().build());
+        when(chatModel.getOptions()).thenReturn(ToolCallingChatOptions.builder().build());
+        when(chatModel.getDefaultOptions()).thenReturn(ToolCallingChatOptions.builder().build());
     }
 
     @Test
@@ -112,6 +113,19 @@ class DocumentApiTest {
     }
 
     @Test
+    void indexesAPictureAndSaysThatAiReadIt() throws Exception {
+        when(chatModel.call(any(Prompt.class))).thenReturn(reply(new AssistantMessage("Open from nine to five")));
+        upload(alice, "sign.png", SampleFiles.png());
+        waitFor(alice, "READY");
+
+        list(alice).andExpect(jsonPath("$[0].readFromImage").value(true));
+        search(alice, "open nine").andExpect(jsonPath("$[0].fileName").value("sign.png"));
+        ArgumentCaptor<Prompt> prompt = ArgumentCaptor.forClass(Prompt.class);
+        verify(chatModel).call(prompt.capture());
+        assertThat(prompt.getValue().getUserMessage().getMedia()).hasSize(1);
+    }
+
+    @Test
     void aFailurePartWayLeavesNoChunks() throws Exception {
         // Long enough for a second batch, which is the one that fails
         String text = "Plain words fill this file. ".repeat(5000) + FAILS;
@@ -129,16 +143,21 @@ class DocumentApiTest {
         await().atMost(Duration.ofSeconds(30))
                 .untilAsserted(() -> list(alice).andExpect(jsonPath("$[1].status").value("READY")));
         String cars = JsonPath.read(list(alice).andReturn().getResponse().getContentAsString(), "$[1].id");
-        when(chatModel.stream(any(Prompt.class))).thenReturn(Flux.just(
-                new ChatResponse(List.of(new Generation(new AssistantMessage("Ninety days [1]"))))));
+        var search = new AssistantMessage.ToolCall("1", "function", "searchDocuments", "{\"query\":\"refunds\"}");
+        when(chatModel.stream(any(Prompt.class)))
+                .thenReturn(Flux.just(reply(AssistantMessage.builder().content("").toolCalls(List.of(search)).build())))
+                .thenReturn(Flux.just(reply(new AssistantMessage("Ninety days [1]"))));
 
-        assertThat(chat(alice, "Refunds for bikes?", "[\"" + cars + "\"]")).contains("cars.txt", "event:done");
+        assertThat(chat(alice, "Refunds for bikes?", "[\"" + cars + "\"]"))
+                .containsSubsequence("event:tool", "Searched for", "Ninety days", "cars.txt", "event:done");
 
         ArgumentCaptor<Prompt> prompt = ArgumentCaptor.forClass(Prompt.class);
-        verify(chatModel).stream(prompt.capture());
-        assertThat(prompt.getValue().getContents()).contains("ninety days").doesNotContain("fourteen days");
+        verify(chatModel, times(2)).stream(prompt.capture());
+        assertThat(prompt.getValue().getInstructions().toString()).contains("ninety days")
+                .doesNotContain("fourteen days");
         messages(alice).andExpect(jsonPath("$.length()").value(2)).andExpect(jsonPath("$[0].role").value("USER"))
-                .andExpect(jsonPath("$[1].sources[0].fileName").value("cars.txt"));
+                .andExpect(jsonPath("$[1].sources[0].fileName").value("cars.txt"))
+                .andExpect(jsonPath("$[1].steps[0]").value("Searched for \"refunds\""));
 
         messages(bob).andExpect(jsonPath("$").isEmpty());
         assertThat(chat(bob, "Refunds for cars?", "[\"" + cars + "\"]")).contains("upload a document first");
@@ -186,6 +205,10 @@ class DocumentApiTest {
     @Test
     void givesTheConfiguredKeyToGemini() {
         assertThat(gemini.apiKey()).isEqualTo("test");
+    }
+
+    private static ChatResponse reply(AssistantMessage message) {
+        return new ChatResponse(List.of(new Generation(message)));
     }
 
     private void upload(UUID session, String name, byte[] content) throws Exception {

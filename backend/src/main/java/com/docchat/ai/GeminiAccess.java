@@ -28,7 +28,8 @@ public class GeminiAccess {
 
     public static boolean isGeminiError(Throwable error) {
         for (Throwable cause = error; cause != null; cause = cause.getCause()) {
-            if (cause instanceof ApiException || cause instanceof GenAiIOException) {
+            if (cause instanceof ApiException || cause instanceof GenAiIOException
+                    || cause instanceof TimeoutException) {
                 return true;
             }
         }

@@ -47,13 +47,14 @@ describe('Api', () => {
     ]);
   });
 
-  it('reads text and sources until done', async () => {
+  it('reads steps, text and sources until done', async () => {
     respond.mockResolvedValue(
       new Response(
-        'event:token\ndata:{"text":"14 days"}\n\nevent:sources\ndata:[]\n\nevent:done\ndata:{}\n\n',
+        'event:tool\ndata:{"text":"Searched"}\n\nevent:token\ndata:{"text":"14 days"}\n\nevent:sources\ndata:[]\n\nevent:done\ndata:{}\n\n',
       ),
     );
     expect(await ask()).toEqual([
+      { kind: 'step', text: 'Searched' },
       { kind: 'text', text: '14 days' },
       { kind: 'sources', sources: [] },
     ]);

@@ -50,9 +50,9 @@ import com.google.genai.errors.ServerException;
 
 import reactor.core.publisher.Flux;
 
-/** The AI model is replaced by a mock, so these tests need no key and use none of the free quota. */
+/** The AI model is replaced by a mock, so no key or free quota is needed. AgentTest covers the tools. */
 @WebMvcTest(controllers = ChatController.class, properties = {"docchat.ai.api-key=test", "docchat.ai.timeout=1s",
-        "docchat.ai.summary-max-characters=100"})
+        "docchat.ai.summary-max-characters=100", "docchat.ai.agent=false"})
 @Import({ChatService.class, GeminiAccess.class})
 class ChatControllerTest {
 
@@ -93,14 +93,15 @@ class ChatControllerTest {
                 "event:sources", "\"fileName\":\"handbook.pdf\"", "\"page\":3", "event:done");
         assertThat(sentPrompt().getContents()).contains("Credited within 14 days", "When {exactly}?");
         verify(messages).save(eq(session), eq("When {exactly}?"), eq("14 days [1]\n"),
-                argThat(sources -> sources.size() == 1 && sources.getFirst().page() == 3));
+                argThat(sources -> sources.size() == 1 && sources.getFirst().page() == 3),
+                eq(List.of()));
     }
 
     @Test
     void searchesAFollowUpTogetherWithThePreviousQuestion() throws Exception {
         when(messages.findLatest(eq(session), anyInt())).thenReturn(List.of(
-                new ChatMessage(ChatMessage.Role.USER, "Can I return a bike?", List.of(), Instant.EPOCH),
-                new ChatMessage(ChatMessage.Role.ASSISTANT, "Yes [1]", List.of(), Instant.EPOCH)));
+                new ChatMessage(ChatMessage.Role.USER, "Can I return a bike?", List.of(), List.of(), Instant.EPOCH),
+                new ChatMessage(ChatMessage.Role.ASSISTANT, "Yes [1]", List.of(), List.of(), Instant.EPOCH)));
         when(chatModel.stream(any(Prompt.class))).thenReturn(Flux.just(piece("30 days")));
 
         ask("What about used ones?");
@@ -125,7 +126,7 @@ class ChatControllerTest {
 
         assertThat(ask("Hi")).contains("Half an", "event:error").doesNotContain("event:done");
 
-        verify(messages, never()).save(any(), any(), any(), any());
+        verify(messages, never()).save(any(), any(), any(), any(), any());
     }
 
     @Test

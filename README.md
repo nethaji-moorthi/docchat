@@ -15,13 +15,15 @@ mvn spring-boot:run
 
 Then open <http://localhost:8080/api/status>.
 
+The model chooses its own steps: list the documents, search them, or read one in full. Set `CHAT_AGENT=false` for a single search per question, which makes one model call instead of two or more.
+
 | Endpoint | Purpose |
 |---|---|
-| `POST /api/chat` | Takes `{"message": "...", "documentIds": []}` and answers from the session's documents. Streams server-sent events: `token` events, `sources` with file and page, then `done`; or `error` |
+| `POST /api/chat` | Takes `{"message": "...", "documentIds": []}` and answers from the session's documents. Streams server-sent events: `tool` for each step the model takes, `token` events, `sources` with file and page, then `done`; or `error` |
 | `POST /api/documents/{id}/summary` | Streams a summary of one document, with the same events |
 | `GET /api/messages` | Returns the session's conversation |
 | `DELETE /api/messages` | Deletes the conversation, to start a new chat |
-| `POST /api/documents` | Uploads a PDF, DOCX or text file as the form field `file`, up to 10 MB and 50 pages. Indexing continues in the background |
+| `POST /api/documents` | Uploads a PDF, DOCX, text, JPEG, PNG or WebP file as the form field `file`, up to 10 MB and 50 pages, of which 10 can be scanned. Indexing continues in the background |
 | `GET /api/documents` | Lists this session's documents and their status |
 | `DELETE /api/documents/{id}` | Deletes a document, its search index and the passages quoted from it |
 | `POST /api/search` | Takes `{"query": "..."}` and returns the closest passages with file, page and score |

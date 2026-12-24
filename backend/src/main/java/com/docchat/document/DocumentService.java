@@ -85,7 +85,7 @@ public class DocumentService {
             // All or nothing: a failure part-way leaves no chunks, and none are searchable before READY.
             transaction.executeWithoutResult(tx -> {
                 indexer.store(chunks);
-                documents.markReady(id, extracted.pageCount(), extracted.text());
+                documents.markReady(id, extracted);
             });
             log.info("Indexed document {} as {} chunks", id, chunks.size());
         } catch (DocumentException e) {
@@ -99,7 +99,7 @@ public class DocumentService {
         }
     }
 
-    List<DocumentInfo> list(UUID sessionId) {
+    public List<DocumentInfo> list(UUID sessionId) {
         return documents.findBySession(sessionId);
     }
 

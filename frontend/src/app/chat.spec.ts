@@ -26,7 +26,14 @@ describe('Chat', () => {
     TestBed.configureTestingModule({ providers: [{ provide: Api, useValue: api }] });
     chat = TestBed.inject(ChatStore);
     api.documents.mockResolvedValue([
-      { id: 'a', fileName: 'a.pdf', status: 'READY', error: null, pageCount: 3 },
+      {
+        id: 'a',
+        fileName: 'a.pdf',
+        status: 'READY',
+        error: null,
+        pageCount: 3,
+        readFromImage: false,
+      },
     ]);
   });
 
@@ -45,6 +52,7 @@ describe('Chat', () => {
     await TestBed.inject(DocumentStore).refresh();
     api.ask.mockReturnValue(
       answer(
+        { kind: 'step', text: 'Searched for "refunds"' },
         { kind: 'text', text: '14 ' },
         { kind: 'text', text: 'days [1]' },
         { kind: 'sources', sources: [SOURCE] },
@@ -65,6 +73,7 @@ describe('Chat', () => {
 
     expect(api.ask).toHaveBeenCalledWith('When?', [], expect.anything());
     expect(page.querySelector('h3')?.textContent).toBe('When?');
+    expect(page.querySelector('ol.steps')?.textContent.trim()).toBe('Searched for "refunds"');
     expect(page.querySelector('ol.sources button.link')?.textContent.trim()).toBe('a.pdf, page 3');
     expect(page.querySelector('[aria-live]')?.textContent).toBe('14 days [1]');
     page.querySelector<HTMLButtonElement>('app-answer-text button')!.click();
@@ -111,12 +120,12 @@ describe('Chat', () => {
 
   it('shows the earlier conversation', async () => {
     api.messages.mockResolvedValue([
-      { role: 'USER', text: 'Q1', sources: [] },
-      { role: 'ASSISTANT', text: 'A1 [1]', sources: [SOURCE] },
+      { role: 'USER', text: 'Q1', sources: [], steps: [] },
+      { role: 'ASSISTANT', text: 'A1 [1]', sources: [SOURCE], steps: ['Read a.pdf'] },
     ]);
     await chat.load();
     expect(chat.exchanges()).toMatchObject([
-      { question: 'Q1', answer: 'A1 [1]', sources: [SOURCE], state: 'done' },
+      { question: 'Q1', answer: 'A1 [1]', sources: [SOURCE], steps: ['Read a.pdf'], state: 'done' },
     ]);
   });
 

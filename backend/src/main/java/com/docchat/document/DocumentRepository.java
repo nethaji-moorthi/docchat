@@ -26,13 +26,14 @@ class DocumentRepository {
 
     List<DocumentInfo> findBySession(UUID sessionId) {
         return jdbc.sql("""
-                SELECT id, file_name, content_type, size_bytes, status, error, page_count, created_at
+                SELECT id, file_name, content_type, size_bytes, status, error, page_count, read_from_image,
+                       created_at
                 FROM document WHERE session_id = ? ORDER BY created_at""")
                 .param(sessionId)
                 .query((row, n) -> new DocumentInfo(row.getObject("id", UUID.class), row.getString("file_name"),
                         row.getString("content_type"), row.getLong("size_bytes"),
                         DocumentInfo.Status.valueOf(row.getString("status")), row.getString("error"),
-                        row.getObject("page_count", Integer.class),
+                        row.getObject("page_count", Integer.class), row.getBoolean("read_from_image"),
                         row.getObject("created_at", OffsetDateTime.class).toInstant()))
                 .list();
     }
@@ -45,9 +46,11 @@ class DocumentRepository {
                 .optional();
     }
 
-    void markReady(UUID id, Integer pageCount, String extractedText) {
-        jdbc.sql("UPDATE document SET status = 'READY', page_count = ?, extracted_text = ? WHERE id = ?")
-                .params(pageCount, extractedText, id).update();
+    void markReady(UUID id, TextExtractor.Extracted extracted) {
+        jdbc.sql("""
+                UPDATE document SET status = 'READY', page_count = ?, read_from_image = ?, extracted_text = ?
+                WHERE id = ?""")
+                .params(extracted.pageCount(), extracted.readFromImage(), extracted.text(), id).update();
     }
 
     void markFailed(UUID id, String error) {

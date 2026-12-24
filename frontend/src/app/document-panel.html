@@ -12,7 +12,7 @@
     <button type="button" class="primary" [disabled]="store.uploading() > 0" (click)="file.click()">
       {{ store.uploading() ? 'Uploading…' : 'Upload a file' }}
     </button>
-    <p>or drop it here. PDF, Word or text, up to 10 MB and 50 pages.</p>
+    <p>or drop it here. PDF, Word, text or a photo, up to 10 MB and 50 pages.</p>
     @if (!store.hasSample()) {
       <button
         type="button"

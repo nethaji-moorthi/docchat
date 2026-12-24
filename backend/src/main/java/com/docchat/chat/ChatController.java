@@ -24,7 +24,8 @@ import jakarta.validation.Valid;
 import reactor.core.publisher.Flux;
 
 /**
- * Streams answers as server-sent events: many "token" events, one "sources", then "done". Or "error" at any point.
+ * Streams answers as server-sent events: "tool" for each step the model takes, many "token" events,
+ * one "sources", then "done". Or "error" at any point.
  * Text is wrapped in JSON because plain event data would lose leading spaces and line breaks.
  */
 @RestController
