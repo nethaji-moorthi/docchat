@@ -1,0 +1,130 @@
+package com.docchat.document;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.docchat.ai.GeminiAccess;
+
+import jakarta.annotation.PreDestroy;
+
+/** Accepts files, then indexes them one at a time in the background to stay within a small server's memory. */
+@Service
+class DocumentService {
+
+    private static final Logger log = LoggerFactory.getLogger(DocumentService.class);
+    private static final int MAX_WAITING = 20;
+
+    private final DocumentRepository documents;
+    private final TextExtractor extractor;
+    private final DocumentIndexer indexer;
+    private final GeminiAccess gemini;
+    private final TransactionTemplate transaction;
+    private final ThreadPoolExecutor worker = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS,
+            new ArrayBlockingQueue<>(MAX_WAITING), Thread.ofPlatform().name("indexer").daemon().factory());
+
+    DocumentService(DocumentRepository documents, TextExtractor extractor, DocumentIndexer indexer,
+            GeminiAccess gemini, TransactionTemplate transaction) {
+        this.documents = documents;
+        this.extractor = extractor;
+        this.indexer = indexer;
+        this.gemini = gemini;
+        this.transaction = transaction;
+    }
+
+    /** Returns as soon as the file is accepted. Its status shows when indexing has finished. */
+    UUID accept(UUID sessionId, MultipartFile upload) throws IOException {
+        gemini.requireConfigured();
+        UUID id = UUID.randomUUID();
+        String fileName = cleanName(upload.getOriginalFilename());
+        Path file = Files.createTempFile("docchat-", "");
+        boolean queued = false;
+        try {
+            upload.transferTo(file);
+            String type = extractor.detectType(file);
+            documents.insert(id, sessionId, fileName, type, upload.getSize());
+            try {
+                worker.execute(() -> index(id, sessionId, fileName, type, file));
+                queued = true;
+            } catch (RejectedExecutionException e) {
+                documents.markFailed(id, "The server is busy.");
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                        "Too many files are waiting. Please try again in a few minutes.");
+            }
+            return id;
+        } finally {
+            if (!queued) {
+                Files.deleteIfExists(file);
+            }
+        }
+    }
+
+    private void index(UUID id, UUID sessionId, String fileName, String type, Path file) {
+        try {
+            var extracted = extractor.extract(file, type);
+            var chunks = indexer.split(id, sessionId, fileName, extracted.pages());
+            // All or nothing: a failure part-way leaves no chunks, and none are searchable before READY.
+            transaction.executeWithoutResult(tx -> {
+                indexer.store(chunks);
+                documents.markReady(id, extracted.pageCount(), extracted.text());
+            });
+            log.info("Indexed document {} as {} chunks", id, chunks.size());
+        } catch (DocumentException e) {
+            documents.markFailed(id, e.getMessage());
+        } catch (Exception e) {
+            log.warn("Could not index document {}", id, e);
+            documents.markFailed(id, GeminiAccess.isGeminiError(e) ? GeminiAccess.visitorMessage(e)
+                    : "The file could not be read.");
+        } finally {
+            deleteQuietly(file);
+        }
+    }
+
+    List<DocumentInfo> list(UUID sessionId) {
+        return documents.findBySession(sessionId);
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    void failInterrupted() {
+        int count = documents.failInterrupted();
+        if (count > 0) {
+            log.warn("Marked {} interrupted documents as failed", count);
+        }
+    }
+
+    @PreDestroy
+    void stop() {
+        worker.shutdownNow();
+    }
+
+    /** Some browsers send a full path. The name is only ever displayed, never used to open a file. */
+    private static String cleanName(String original) {
+        String name = original == null ? "" : original.substring(
+                Math.max(original.lastIndexOf('/'), original.lastIndexOf('\\')) + 1).replaceAll("\\p{Cntrl}", "").strip();
+        return name.isEmpty() ? "document" : name.substring(0, Math.min(name.length(), 200));
+    }
+
+    private static void deleteQuietly(Path file) {
+        try {
+            Files.deleteIfExists(file);
+        } catch (IOException e) {
+            log.warn("Could not delete temporary file {}", file, e);
+        }
+    }
+}
