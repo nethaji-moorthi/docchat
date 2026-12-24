@@ -64,17 +64,20 @@ With either option, the page says that DocChat is for adults and for professiona
 **Concept:** an *evaluation* is a test suite for answers. A normal test passes or fails, but a model can answer differently each time, so we report "18 of 20" instead of "it works".
 
 ## Step 2: Prepare the page and the server
-- [ ] Let the production page call the Render address, while development keeps using your PC
-- [ ] Publish the page with GitHub Actions to `https://nethaji-moorthi.github.io/docchat/`
-- [ ] Add the region rule from the decision above, and the note about age and use
+- [x] Let the production page call the Render address, while development keeps using your PC
+- [x] Write the GitHub Actions workflow that publishes the page to `https://nethaji-moorthi.github.io/docchat/`. It is started by hand from `main`, so a merge does not publish a page before its server is ready. It has not run yet
+- [x] Add the region rule from the decision above, and the note about age and use. The server refuses uploads, questions, summaries and searches with status 451, and the page explains why
+- [x] Check the production build in a browser at `/docchat/` with the API on another address, once with the time zone of India and once of London. All 77 backend and 34 frontend tests pass
 - [ ] Commit and push, each after approval
 
 **Done when:** the production build works from the `/docchat/` address on the PC.
 
+**Limit of the region rule:** it uses the time zone of the browser, because neither Render nor Cloudflare promises a header with the visitor's country. A visitor who changes the time zone gets through. Step 5 checks whether a trustworthy country header exists, which `VISITOR_COUNTRY_HEADER` would then add.
+
 ## Step 3: Set up production
 - [ ] You turn off **Auto-Deploy** on Render
 - [ ] You copy the connection details of the Neon `production` branch into Render: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`
-- [ ] You add `ALLOWED_ORIGINS` and `GEMINI_CHAT_MODEL`, but **not** the Gemini key
+- [ ] You add `ALLOWED_ORIGINS` (`https://nethaji-moorthi.github.io`, without `/docchat/`) and `GEMINI_CHAT_MODEL`, but **not** the Gemini key
 - [ ] You choose **GitHub Actions** as the source under Settings, Pages
 
 **Done when:** all settings are in place and the live site is still the old version.
@@ -82,6 +85,7 @@ With either option, the page says that DocChat is for adults and for professiona
 ## Step 4: Merge and deploy
 - [ ] Merge the pull requests in order, each after its tests pass and after approval
 - [ ] Deploy once on Render. The tables are created when the app starts
+- [ ] Start the workflow **Publish the page** on GitHub, after the server runs the new version
 - [ ] Check that the page opens, wakes the server and says that AI is not configured
 
 **Done when:** the public page and server run the new version, still without a key.
@@ -92,7 +96,7 @@ With either option, the page says that DocChat is for adults and for professiona
 - [ ] Set the limit per internet address to 1 for the test, then you add the Gemini key
 - [ ] Ask one question, then try again with a new session and a faked address header. It must be refused
 - [ ] Set `VISITOR_ADDRESS_HEADER`, and set the limit back to 40
-- [ ] Check the region rule
+- [ ] Check the region rule, and whether the server receives a country header that visitors cannot fake
 - [ ] Upload a 50-page PDF and a PDF with 10 scanned pages, and watch the memory (512 MB)
 - [ ] Measure how long the server takes to wake up
 - [ ] Try it on a phone and in Firefox or Safari

@@ -4,6 +4,10 @@ Upload a document and ask questions about it. Work in progress.
 
 Planned stack: Java 21, Spring Boot, Spring AI, Gemini, Postgres with pgvector, and Angular.
 
+## Who can use it
+
+DocChat is for adults (18+) and for professional use. It runs on the free version of Google Gemini, which [Google's terms](https://ai.google.dev/gemini-api/terms) do not allow for apps offered in the European Economic Area, Switzerland or the United Kingdom. From there, the page opens but uploads and questions are refused. DocChat uses the time zone of the browser to decide. With the paid version of Gemini, set `REGION_RULE=false`.
+
 ## Limits
 
 DocChat runs on free services, so everyone shares a small daily allowance. When you reach a limit, the page tells you which one.

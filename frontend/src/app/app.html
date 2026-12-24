@@ -1,6 +1,7 @@
 <header>
   <h1>DocChat</h1>
   <p>Ask your documents. See where each answer came from.</p>
+  <p class="terms">For adults (18+) and professional use only.</p>
 </header>
 
 <div class="notice" role="status">
@@ -9,6 +10,11 @@
       <strong>Waking the server.</strong> It sleeps when nobody is using it, and usually needs a
       minute or two to start.
       <progress aria-label="Waiting for the server"></progress>
+    }
+    @case ('elsewhere') {
+      <strong>DocChat is not offered in your region.</strong> It runs on the free version of Google
+      Gemini. Google does not allow that version for apps offered in the European Economic Area,
+      Switzerland or the United Kingdom. We use the time zone of your device to check this.
     }
     @case ('down') {
       <strong>The server did not start.</strong> Please try again in a few minutes.
