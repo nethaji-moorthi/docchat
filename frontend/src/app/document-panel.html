@@ -1,0 +1,106 @@
+<section aria-labelledby="documents-title">
+  <h2 #title id="documents-title" tabindex="-1">Your documents</h2>
+
+  <div
+    class="drop"
+    [class.dragging]="dragging()"
+    (dragover)="dragging.set(true); $event.preventDefault()"
+    (dragleave)="dragging.set(false)"
+    (drop)="drop($event)"
+  >
+    <input #file type="file" multiple hidden [accept]="accept" (change)="choose(file)" />
+    <button type="button" class="primary" [disabled]="store.uploading() > 0" (click)="file.click()">
+      {{ store.uploading() ? 'Uploading…' : 'Upload a file' }}
+    </button>
+    <p>or drop it here. PDF, Word or text, up to 10 MB and 50 pages.</p>
+    @if (!store.hasSample()) {
+      <button
+        type="button"
+        class="link"
+        [disabled]="store.uploading() > 0"
+        (click)="store.uploadSample()"
+      >
+        Try the sample handbook
+      </button>
+    }
+  </div>
+  <p class="warning" role="note">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22">
+      <path
+        d="M12 3 1.8 21h20.4L12 3z"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M12 10v5M12 17.2v1.3"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+      />
+    </svg>
+    <span>
+      <strong>Do not upload confidential files.</strong> Google may use the text to improve its
+      products.
+    </span>
+  </p>
+
+  <div role="alert">
+    @for (problem of store.problems(); track $index) {
+      <p class="problem">{{ problem }}</p>
+    }
+  </div>
+
+  @if (store.documents().length) {
+    <p class="hint">Answers use the ticked documents.</p>
+  }
+  <ul>
+    @for (document of store.documents(); track document.id) {
+      <li>
+        @if (document.status === 'READY') {
+          <label>
+            <input
+              type="checkbox"
+              [checked]="store.isSelected(document.id)"
+              (change)="store.toggle(document.id)"
+            />
+            <span class="name">{{ document.fileName }}</span>
+          </label>
+          <span class="detail">{{ readyText(document) }}</span>
+        } @else {
+          <span class="name">{{ document.fileName }}</span>
+          @if (document.status === 'PROCESSING') {
+            <span class="detail">Processing…</span>
+          } @else {
+            <span class="detail problem">{{ document.error }}</span>
+          }
+        }
+        <div class="actions">
+          @if (document.status === 'READY') {
+            <button
+              type="button"
+              class="link"
+              [attr.aria-label]="'Summarize ' + document.fileName"
+              [disabled]="chat.busy()"
+              (click)="chat.summarize(document)"
+            >
+              Summarize
+            </button>
+          }
+          <button
+            type="button"
+            class="link danger"
+            [attr.aria-label]="'Delete ' + document.fileName"
+            [disabled]="chat.busy()"
+            (click)="delete(document)"
+          >
+            Delete
+          </button>
+        </div>
+      </li>
+    }
+  </ul>
+</section>
+
+<app-confirm-dialog />

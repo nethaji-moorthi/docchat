@@ -54,6 +54,11 @@ class DocumentRepository {
         jdbc.sql("UPDATE document SET status = 'FAILED', error = ? WHERE id = ?").params(error, id).update();
     }
 
+    /** The chunks go too, through the foreign key. Returns false if this session has no such document. */
+    boolean delete(UUID sessionId, UUID id) {
+        return jdbc.sql("DELETE FROM document WHERE session_id = ? AND id = ?").params(sessionId, id).update() > 0;
+    }
+
     /** The work queue lives in memory, so anything still processing at startup was lost. */
     int failInterrupted() {
         return jdbc.sql("""

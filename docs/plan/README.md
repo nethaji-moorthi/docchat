@@ -16,8 +16,8 @@ ASK      question -> embedding -> find the closest chunks -> chunks + question t
 | 0. Hosting test | A small app is live on Render | Done |
 | [1. First AI call](phase-1-first-ai-call.md) | `POST /api/chat` streams a Gemini answer | Done |
 | [2. Upload and index](phase-2-upload-and-index.md) | Documents can be searched by meaning | Built and tested, not merged |
-| [3. Answers with sources](phase-3-answers-with-sources.md) | Answers cite file and page | Built, in review |
-| 4. Angular UI | Upload, chat and sources in the browser | Planned |
+| [3. Answers with sources](phase-3-answers-with-sources.md) | Answers cite file and page | Built and tested, not merged |
+| [4. Angular UI](phase-4-angular-ui.md) | Upload, chat and sources in the browser | Built, in review |
 | 5. Images and agent behaviour | Scanned files work; the model can choose tools | Planned |
 | 6. Safe to publish | Usage limits, deletion and privacy | Planned |
 | 7. Measure and deploy | Tested accuracy, full public site | Planned |
@@ -39,12 +39,6 @@ Each phase gets its own step-by-step file before work on it starts.
 
 ## Later phases
 
-### Phase 4: Angular UI
-1. Create the app, with a random session ID per browser.
-2. Build drag-and-drop upload and a document list with status.
-3. Build streaming chat with clickable sources and a "Summarize" button.
-4. Add a sample document, "Waking the server" and error states, and a mobile layout.
-
 ### Phase 5: Images and agent behaviour
 1. Transcribe images and scanned PDFs with Gemini, then index the text as usual.
 2. Give the model three tools: `listDocuments`, `searchDocuments` and `summarizeDocument`.
@@ -55,7 +49,7 @@ Each phase gets its own step-by-step file before work on it starts.
 ### Phase 6: Safe to publish
 1. Limit files per session, and requests per IP address and per day.
 2. Treat document text as data, so instructions hidden in a file cannot expose other sessions.
-3. Add a delete button and automatic deletion after 24 hours.
+3. Delete documents and conversations automatically after 24 hours. The delete buttons were added in Phase 4.
 4. Allow browser calls only from the DocChat site.
 5. Only then add the Gemini key to the public server.
 

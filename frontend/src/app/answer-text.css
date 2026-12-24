@@ -1,0 +1,27 @@
+p {
+  margin: 0 0 0.7rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.heading {
+  font-weight: 700;
+}
+
+ul {
+  margin: 0 0 0.7rem;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  gap: 0.6rem;
+  margin-bottom: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.marker {
+  flex: none;
+  color: var(--muted);
+}

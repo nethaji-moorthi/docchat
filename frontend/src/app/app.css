@@ -1,0 +1,86 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1rem;
+  padding: 1rem 0 0.75rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.4rem;
+  letter-spacing: -0.02em;
+}
+
+header p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.notice:not(:empty) {
+  max-width: 38rem;
+}
+
+.notice progress {
+  display: block;
+  width: 100%;
+  margin-top: 0.75rem;
+  accent-color: var(--accent);
+}
+
+.notice button {
+  display: block;
+  margin-top: 0.75rem;
+}
+
+main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 19rem minmax(0, 1fr);
+  gap: 1.25rem;
+  min-height: 0;
+  padding-bottom: 1.25rem;
+}
+
+/* Large screens */
+@media (min-width: 1600px) {
+  :host {
+    max-width: 96rem;
+  }
+
+  main {
+    grid-template-columns: 24rem minmax(0, 1fr);
+  }
+}
+
+/* Low windows, such as a phone on its side: the page scrolls instead of squeezing the chat. */
+@media (max-height: 540px) {
+  :host {
+    height: auto;
+  }
+}
+
+/* Phones and narrow windows: one column */
+@media (max-width: 760px) {
+  :host {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 0 0.9rem;
+  }
+
+  main {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+}

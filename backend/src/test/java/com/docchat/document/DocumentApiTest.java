@@ -2,6 +2,7 @@ package com.docchat.document;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -44,6 +45,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import com.google.genai.Client;
 import com.jayway.jsonpath.JsonPath;
@@ -142,6 +144,22 @@ class DocumentApiTest {
         assertThat(chat(bob, "Refunds for cars?", "[\"" + cars + "\"]")).contains("upload a document first");
         mvc.perform(post("/api/documents/{id}/summary", cars).header(DocumentController.SESSION, bob))
                 .andExpect(status().isNotFound());
+
+        // Bob can delete neither Alice's document nor her messages.
+        delete(bob, "/api/documents/" + cars).andExpect(status().isNotFound());
+        delete(bob, "/api/messages").andExpect(status().isNoContent());
+        messages(alice).andExpect(jsonPath("$[1].sources[0].text").value(containsString("ninety days")));
+
+        delete(alice, "/api/documents/" + cars).andExpect(status().isNoContent());
+        list(alice).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].fileName").value("bikes.txt"));
+        search(alice, "cars ninety days").andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].fileName").value("bikes.txt"));
+        messages(alice).andExpect(jsonPath("$[1].sources[0].fileName").value("cars.txt"))
+                .andExpect(jsonPath("$[1].sources[0].text").isEmpty());
+
+        delete(alice, "/api/messages").andExpect(status().isNoContent());
+        messages(alice).andExpect(jsonPath("$").isEmpty());
+        list(alice).andExpect(jsonPath("$.length()").value(1));
     }
 
     @Test
@@ -182,6 +200,10 @@ class DocumentApiTest {
 
     private ResultActions list(UUID session) throws Exception {
         return mvc.perform(get("/api/documents").header(DocumentController.SESSION, session));
+    }
+
+    private ResultActions delete(UUID session, String path) throws Exception {
+        return mvc.perform(MockMvcRequestBuilders.delete(path).header(DocumentController.SESSION, session));
     }
 
     private ResultActions messages(UUID session) throws Exception {

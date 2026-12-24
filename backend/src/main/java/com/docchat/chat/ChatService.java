@@ -72,14 +72,19 @@ public class ChatService {
         var document = documents.readyText(sessionId, documentId);
         if (document.text().length() > summaryMaxCharacters) {
             throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE,
-                    "This document is too long to summarise. You can still ask questions about it.");
+                    "This document is too long to summarize. You can still ask questions about it.");
         }
-        return inBackground(stream(sessionId, "Summarise " + document.fileName(),
+        return inBackground(stream(sessionId, "Summarize " + document.fileName(),
                 Prompts.forSummary(document.fileName(), document.text()), answer -> List.of()));
     }
 
     List<ChatMessage> conversation(UUID sessionId) {
         return messages.findLatest(sessionId, SHOWN_MESSAGES);
+    }
+
+    /** The model sees earlier messages, so a new chat has to delete them, not just hide them. */
+    void startAgain(UUID sessionId) {
+        messages.deleteAll(sessionId);
     }
 
     private Flux<Event> stream(UUID sessionId, String question, List<Message> prompt,
