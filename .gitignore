@@ -1,0 +1,17 @@
+# Secrets: never commit real keys
+.env
+.env.*
+!.env.example
+
+# Build output
+target/
+node_modules/
+dist/
+.angular/
+
+# Editors and OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
