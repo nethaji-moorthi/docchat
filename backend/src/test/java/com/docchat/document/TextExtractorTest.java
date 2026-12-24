@@ -105,7 +105,7 @@ class TextExtractorTest {
 
     @Test
     void everyChunkOfALongPageKeepsThatPage() {
-        var indexer = new DocumentIndexer(null);
+        var indexer = new DocumentIndexer(null, null, null, null, null);
         UUID id = UUID.randomUUID();
         UUID session = UUID.randomUUID();
 

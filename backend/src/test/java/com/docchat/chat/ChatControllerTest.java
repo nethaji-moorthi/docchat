@@ -40,6 +40,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.docchat.ai.GeminiAccess;
+import com.docchat.ai.GeminiBudget;
+import com.docchat.ai.VisitorLimits;
 import com.docchat.document.DocumentIndexer;
 import com.docchat.document.DocumentIndexer.Match;
 import com.docchat.document.DocumentInfo;
@@ -51,8 +53,9 @@ import com.google.genai.errors.ServerException;
 import reactor.core.publisher.Flux;
 
 /** The AI model is replaced by a mock, so no key or free quota is needed. AgentTest covers the tools. */
-@WebMvcTest(controllers = ChatController.class, properties = {"docchat.ai.api-key=test", "docchat.ai.timeout=1s",
-        "docchat.ai.summary-max-characters=100", "docchat.ai.agent=false"})
+@WebMvcTest(controllers = ChatController.class, properties = {"docchat.ai.api-key=test", "docchat.ai.enabled=true",
+        "docchat.ai.timeout=1s",
+        "docchat.ai.summary-max-characters=100", "docchat.ai.agent=false", "docchat.visitor.answers-at-once=1"})
 @Import({ChatService.class, GeminiAccess.class})
 class ChatControllerTest {
 
@@ -71,12 +74,19 @@ class ChatControllerTest {
     @MockitoBean
     private MessageRepository messages;
 
+    @MockitoBean
+    private GeminiBudget budget;
+
+    @MockitoBean
+    private VisitorLimits visitors;
+
     private final UUID session = UUID.randomUUID();
+    private final List<UUID> ready = List.of(UUID.randomUUID());
 
     @BeforeEach
     void setUp() {
-        when(documents.hasReady(session, List.of())).thenReturn(true);
-        when(indexer.search(eq(session), any(), eq(List.of()))).thenReturn(List.of(
+        when(documents.readyIds(session, List.of())).thenReturn(ready);
+        when(indexer.search(eq(session), any(), eq(ready))).thenReturn(List.of(
                 new Match(UUID.randomUUID(), "handbook.pdf", 3, 0.6, "Credited within 14 days")));
         ChatOptions options = ChatOptions.builder().build();
         when(chatModel.getOptions()).thenReturn(options);
@@ -106,13 +116,13 @@ class ChatControllerTest {
 
         ask("What about used ones?");
 
-        verify(indexer).search(session, "Can I return a bike?\nWhat about used ones?", List.of());
+        verify(indexer).search(session, "Can I return a bike?\nWhat about used ones?", ready);
         assertThat(sentPrompt().getInstructions()).hasSize(4);
     }
 
     @Test
     void asksForADocumentWithoutCallingTheModel() throws Exception {
-        when(documents.hasReady(session, List.of())).thenReturn(false);
+        when(documents.readyIds(session, List.of())).thenReturn(List.of());
 
         assertThat(ask("Hi")).contains("upload a document first", "event:done");
 

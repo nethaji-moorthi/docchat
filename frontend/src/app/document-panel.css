@@ -45,6 +45,15 @@ p {
   flex: none;
 }
 
+details {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+summary {
+  cursor: pointer;
+}
+
 .hint {
   margin-top: 1.25rem;
 }

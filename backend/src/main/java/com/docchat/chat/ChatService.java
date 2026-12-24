@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Semaphore;
 import java.util.function.Function;
 
 import org.springframework.ai.chat.client.ChatClient;
@@ -14,6 +15,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.docchat.ai.GeminiAccess;
+import com.docchat.ai.GeminiBudget;
+import com.docchat.ai.LimitReachedException;
+import com.docchat.ai.VisitorLimits;
 import com.docchat.document.DocumentIndexer;
 import com.docchat.document.DocumentService;
 
@@ -36,35 +40,46 @@ public class ChatService {
     private final DocumentService documents;
     private final DocumentIndexer indexer;
     private final MessageRepository messages;
+    private final GeminiBudget budget;
+    private final VisitorLimits visitors;
     private final Duration timeout;
     private final int summaryMaxCharacters;
     private final boolean agent;
+    private final Semaphore freeAnswers;
 
     ChatService(ChatClient.Builder builder, GeminiAccess gemini, DocumentService documents, DocumentIndexer indexer,
-            MessageRepository messages, @Value("${docchat.ai.timeout}") Duration timeout,
+            MessageRepository messages, GeminiBudget budget, VisitorLimits visitors,
+            @Value("${docchat.ai.timeout}") Duration timeout,
             @Value("${docchat.ai.summary-max-characters}") int summaryMaxCharacters,
-            @Value("${docchat.ai.agent}") boolean agent) {
+            @Value("${docchat.ai.agent}") boolean agent,
+            @Value("${docchat.visitor.answers-at-once}") int answersAtOnce) {
         this.chatClient = builder.build();
         this.gemini = gemini;
         this.documents = documents;
         this.indexer = indexer;
         this.messages = messages;
+        this.budget = budget;
+        this.visitors = visitors;
         this.timeout = timeout;
         this.summaryMaxCharacters = summaryMaxCharacters;
         this.agent = agent;
+        this.freeAnswers = new Semaphore(answersAtOnce);
     }
 
     /** Streams an answer based only on the visitor's documents. */
-    Flux<Event> answer(UUID sessionId, String question, List<UUID> documentIds) {
+    Flux<Event> answer(UUID sessionId, String address, String question, List<UUID> documentIds) {
         gemini.requireConfigured();
         return inBackground(Flux.defer(() -> {
-            if (!documents.hasReady(sessionId, documentIds)) {
+            List<UUID> ready = documents.readyIds(sessionId, documentIds);
+            if (ready.isEmpty()) {
                 return Flux.just(token("Please upload a document first, and wait until it is ready."),
                         sources(List.of()));
             }
+            budget.requireRoomForAnswer();
+            visitors.takeQuestion(sessionId, address);
             var history = messages.findLatest(sessionId, HISTORY_MESSAGES);
-            return agent ? answerWithTools(sessionId, question, documentIds, history)
-                    : answerFromOneSearch(sessionId, question, documentIds, history);
+            return agent ? answerWithTools(sessionId, question, ready, history)
+                    : answerFromOneSearch(sessionId, question, ready, history);
         }));
     }
 
@@ -87,16 +102,19 @@ public class ChatService {
     }
 
     /** Sends the whole text, because a few passages would miss most of the document. */
-    Flux<Event> summarise(UUID sessionId, UUID documentId) {
+    Flux<Event> summarise(UUID sessionId, String address, UUID documentId) {
         gemini.requireConfigured();
         var document = documents.readyText(sessionId, documentId);
         if (document.text().length() > summaryMaxCharacters) {
             throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE,
                     "This document is too long to summarize. You can still ask questions about it.");
         }
-        return inBackground(stream(sessionId, "Summarize " + document.fileName(),
-                chatClient.prompt().messages(Prompts.forSummary(document.fileName(), document.text())),
-                new AnswerSteps(), answer -> List.of()));
+        return inBackground(Flux.defer(() -> {
+            visitors.takeQuestion(sessionId, address);
+            return stream(sessionId, "Summarize " + document.fileName(),
+                    chatClient.prompt().messages(Prompts.forSummary(document.fileName(), document.text())),
+                    new AnswerSteps(), answer -> List.of());
+        }));
     }
 
     List<ChatMessage> conversation(UUID sessionId) {
@@ -126,9 +144,18 @@ public class ChatService {
         });
     }
 
-    /** The database and the Gemini client block while they wait, so keep them off the web request thread. */
+    /**
+     * The database and the Gemini client block while they wait, so keep them off the web request thread.
+     * Only a few run at once, because a small server has little memory and few database connections.
+     */
     private Flux<Event> inBackground(Flux<Event> events) {
-        return events.subscribeOn(Schedulers.boundedElastic()).timeout(timeout);
+        return Flux.defer(() -> {
+            if (!freeAnswers.tryAcquire()) {
+                return Flux.error(new LimitReachedException(
+                        "Many people are using DocChat right now. Please try again in a minute."));
+            }
+            return events.doFinally(end -> freeAnswers.release());
+        }).subscribeOn(Schedulers.boundedElastic()).timeout(timeout);
     }
 
     /** "What about used ones?" finds nothing alone, so a follow-up is searched with the question before it. */

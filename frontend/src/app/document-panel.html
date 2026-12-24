@@ -46,6 +46,19 @@
     </span>
   </p>
 
+  <details>
+    <summary>Files and chats are deleted after 24 hours</summary>
+    <p>
+      DocChat keeps the text of your files, their search index and your chat for up to 24 hours, so
+      that it can answer you. The uploaded file itself is deleted as soon as it has been read.
+    </p>
+    <p>
+      The text, any pictures and your questions are sent to Google Gemini. Your internet address is
+      used only to limit how much one visitor can ask, and is not saved by DocChat.
+    </p>
+    <p>You can delete a file or start a new chat at any time.</p>
+  </details>
+
   <div role="alert">
     @for (problem of store.problems(); track $index) {
       <p class="problem">{{ problem }}</p>

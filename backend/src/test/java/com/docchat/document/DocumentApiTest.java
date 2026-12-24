@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
@@ -72,6 +73,9 @@ class DocumentApiTest {
     @Autowired
     private Client gemini;
 
+    @Autowired
+    private Retention retention;
+
     @MockitoBean
     private ChatModel chatModel;
 
@@ -83,6 +87,7 @@ class DocumentApiTest {
         assertThat(jdbc.sql("SELECT current_database()").query(String.class).single()).isEqualTo("docchat_test");
         jdbc.sql("DELETE FROM document").update();
         jdbc.sql("DELETE FROM message").update();
+        jdbc.sql("DELETE FROM gemini_usage").update();
         when(chatModel.getOptions()).thenReturn(ToolCallingChatOptions.builder().build());
         when(chatModel.getDefaultOptions()).thenReturn(ToolCallingChatOptions.builder().build());
     }
@@ -179,6 +184,91 @@ class DocumentApiTest {
         delete(alice, "/api/messages").andExpect(status().isNoContent());
         messages(alice).andExpect(jsonPath("$").isEmpty());
         list(alice).andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void stopsCallingGeminiWhenTheDailyLimitIsReached() throws Exception {
+        upload(alice, "bikes.txt", "Refunds for bikes take fourteen days".getBytes(StandardCharsets.UTF_8));
+        waitFor(alice, "READY");
+        assertThat(jdbc.sql("SELECT used FROM gemini_usage WHERE kind = 'UPLOAD'").query(Integer.class).single())
+                .isEqualTo(1);
+        when(chatModel.stream(any(Prompt.class))).thenReturn(Flux.just(reply(new AssistantMessage("Fourteen days"))));
+        useUpAllBut(1, "CHAT", 400);
+
+        assertThat(chat(alice, "Refunds?", "[]")).contains("Fourteen days", "event:done");
+        assertThat(chat(alice, "Refunds?", "[]")).contains("event:error", "free limit for today");
+        verify(chatModel, times(1)).stream(any(Prompt.class));
+
+        useUpAllBut(0, "SEARCH", 300);
+        search(alice, "refunds").andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.detail").value(containsString("free limit for today")));
+
+        useUpAllBut(0, "UPLOAD", 500);
+        upload(bob, "late.txt", "Too late".getBytes(StandardCharsets.UTF_8));
+        waitFor(bob, "FAILED");
+        list(bob).andExpect(jsonPath("$[0].error").value(containsString("free limit for today")));
+    }
+
+    private void useUpAllBut(int left, String kind, int limit) {
+        jdbc.sql("""
+                INSERT INTO gemini_usage VALUES ((now() AT TIME ZONE 'America/Los_Angeles')::date, ?, ?)
+                ON CONFLICT (day, kind) DO UPDATE SET used = EXCLUDED.used""").params(kind, limit - left).update();
+    }
+
+    @Test
+    void limitsEachVisitorWithoutStoppingOthers() throws Exception {
+        for (int i = 1; i <= 5; i++) {
+            upload(alice, i + ".txt", "A short note".getBytes(StandardCharsets.UTF_8));
+        }
+        mvc.perform(multipart("/api/documents").file(file("6.txt", new byte[] {'H', 'i'}))
+                .header(DocumentController.SESSION, alice)).andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.detail").value(containsString("5 files at a time")));
+        list(alice).andExpect(jsonPath("$.length()").value(5));
+
+        String manual = "Many words fill this very long file. ".repeat(12_000);
+        upload(bob, "long.txt", manual.getBytes(StandardCharsets.UTF_8));
+        waitFor(bob, "FAILED");
+        list(bob).andExpect(jsonPath("$[0].error").value(containsString("more text than one visitor")));
+        upload(bob, "short.txt", "A short note".getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void hidesThenDeletesEverythingAfterADay() throws Exception {
+        upload(alice, "old.txt", "Refunds take fourteen days".getBytes(StandardCharsets.UTF_8));
+        waitFor(alice, "READY");
+        String old = JsonPath.read(list(alice).andReturn().getResponse().getContentAsString(), "$[0].id");
+        jdbc.sql("""
+                INSERT INTO message (session_id, role, content, sources, created_at) VALUES
+                (?, 'ASSISTANT', 'Old answer', '[]', now() - interval '25 hours'),
+                (?, 'ASSISTANT', 'Recent answer [1]', jsonb_build_array(jsonb_build_object('number', 1,
+                    'documentId', ?::text, 'fileName', 'old.txt', 'text', 'Refunds take fourteen days')), now())""")
+                .params(alice, alice, old).update();
+        jdbc.sql("UPDATE document SET created_at = now() - interval '25 hours'").update();
+        upload(bob, "new.txt", "Fresh news".getBytes(StandardCharsets.UTF_8));
+        waitFor(bob, "READY");
+
+        list(alice).andExpect(jsonPath("$").isEmpty());
+        search(alice, "refunds").andExpect(jsonPath("$").isEmpty());
+        messages(alice).andExpect(jsonPath("$.length()").value(1));
+
+        retention.deleteExpired();
+
+        assertThat(jdbc.sql("SELECT file_name FROM document").query(String.class).list()).containsExactly("new.txt");
+        assertThat(jdbc.sql("SELECT count(*) FROM vector_store").query(Integer.class).single()).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT content || sources FROM message").query(String.class).single())
+                .contains("Recent answer").doesNotContain("fourteen days");
+    }
+
+    @Test
+    void onlyItsOwnPageMayCallItFromABrowser() throws Exception {
+        for (String origin : List.of("http://localhost:4200", "https://evil.example")) {
+            boolean own = origin.contains("localhost");
+            mvc.perform(options("/api/chat").header("Origin", origin).header("Access-Control-Request-Method", "POST")
+                    .header("Access-Control-Request-Headers", "X-Session-Id"))
+                    .andExpect(own ? status().isOk() : status().isForbidden());
+            mvc.perform(get("/api/documents").header("Origin", origin).header(DocumentController.SESSION, alice))
+                    .andExpect(own ? status().isOk() : status().isForbidden());
+        }
     }
 
     @Test

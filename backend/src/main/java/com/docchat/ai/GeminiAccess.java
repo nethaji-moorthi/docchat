@@ -15,12 +15,19 @@ import com.google.genai.errors.GenAiIOException;
 public class GeminiAccess {
 
     private final boolean configured;
+    private final boolean enabled;
 
-    public GeminiAccess(@Value("${docchat.ai.api-key}") String apiKey) {
+    public GeminiAccess(@Value("${docchat.ai.api-key}") String apiKey,
+            @Value("${docchat.ai.enabled}") boolean enabled) {
         this.configured = !apiKey.isBlank();
+        this.enabled = enabled;
     }
 
     public void requireConfigured() {
+        if (!enabled) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "DocChat is paused. Please come back later.");
+        }
         if (!configured) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "The AI model is not configured.");
         }
@@ -29,7 +36,17 @@ public class GeminiAccess {
     public static boolean isGeminiError(Throwable error) {
         for (Throwable cause = error; cause != null; cause = cause.getCause()) {
             if (cause instanceof ApiException || cause instanceof GenAiIOException
-                    || cause instanceof TimeoutException) {
+                    || cause instanceof TimeoutException || cause instanceof LimitReachedException) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Google refused the call because a limit was reached. */
+    public static boolean isRateLimit(Throwable error) {
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            if (cause instanceof ApiException api && api.code() == 429) {
                 return true;
             }
         }
@@ -39,7 +56,10 @@ public class GeminiAccess {
     /** A plain message without provider details. Log the error itself separately. */
     public static String visitorMessage(Throwable error) {
         for (Throwable cause = error; cause != null; cause = cause.getCause()) {
-            if (cause instanceof ApiException api && api.code() == 429) {
+            if (cause instanceof LimitReachedException limit) {
+                return limit.getReason();
+            }
+            if (isRateLimit(cause)) {
                 return "The free AI limit has been reached. Please try again later.";
             }
             if (cause instanceof TimeoutException || cause instanceof GenAiIOException

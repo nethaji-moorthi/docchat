@@ -9,6 +9,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 import com.docchat.document.DocumentDeleted;
+import com.docchat.document.RetentionCheck;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -49,10 +50,16 @@ class MessageRepository {
                 .params(id, deleted.sessionId(), id).update();
     }
 
+    @EventListener(RetentionCheck.class)
+    void deleteExpired() {
+        jdbc.sql("DELETE FROM message WHERE created_at <= now() - interval '24 hours'").update();
+    }
+
     /** The latest messages, oldest first. */
     List<ChatMessage> findLatest(UUID sessionId, int limit) {
         return jdbc.sql("""
-                SELECT * FROM (SELECT * FROM message WHERE session_id = ? ORDER BY id DESC LIMIT ?) latest
+                SELECT * FROM (SELECT * FROM message WHERE session_id = ?
+                    AND created_at > now() - interval '24 hours' ORDER BY id DESC LIMIT ?) latest
                 ORDER BY id""")
                 .params(sessionId, limit)
                 .query((row, n) -> new ChatMessage(ChatMessage.Role.valueOf(row.getString("role")),

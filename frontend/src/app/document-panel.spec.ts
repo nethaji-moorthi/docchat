@@ -41,6 +41,13 @@ describe('DocumentPanel', () => {
     );
   });
 
+  it('says when files are deleted and where the text goes', async () => {
+    const { page } = await show();
+    const note = page.querySelector('details')!;
+    expect(note.querySelector('summary')?.textContent).toContain('deleted after 24 hours');
+    expect(note.textContent).toContain('sent to Google Gemini');
+  });
+
   it('deletes a document, and its passages, only after confirmation', async () => {
     api.messages.mockResolvedValue([
       { role: 'USER', text: 'Q', sources: [], steps: [] },

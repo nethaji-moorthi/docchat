@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -29,7 +30,9 @@ import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
 
+import com.docchat.ai.ChatCallCounter;
 import com.docchat.ai.GeminiAccess;
+import com.docchat.ai.GeminiBudget;
 import com.docchat.document.DocumentIndexer;
 import com.docchat.document.DocumentIndexer.Match;
 import com.docchat.document.DocumentInfo;
@@ -52,6 +55,7 @@ class AgentTest {
     private final DocumentService documents = mock();
     private final DocumentIndexer indexer = mock();
     private final MessageRepository messages = mock();
+    private final GeminiBudget budget = mock();
     private ChatService service;
 
     @BeforeEach
@@ -59,10 +63,12 @@ class AgentTest {
         var options = ToolCallingChatOptions.builder().build();
         when(model.getOptions()).thenReturn(options);
         when(model.getDefaultOptions()).thenReturn(options);
-        when(documents.hasReady(session, ticked)).thenReturn(true);
+        when(documents.readyIds(session, ticked)).thenReturn(ticked);
         when(documents.list(session)).thenReturn(List.of(handbook, policy, unticked));
-        service = new ChatService(ChatClient.builder(model), new GeminiAccess("test"), documents, indexer, messages,
-                Duration.ofSeconds(5), 100, true);
+        var builder = ChatClient.builder(model);
+        new ChatCallCounter(budget).customize(builder);
+        service = new ChatService(builder, new GeminiAccess("test", true), documents, indexer, messages, budget,
+                mock(), Duration.ofSeconds(30), 100, true, 1);
     }
 
     @Test
@@ -86,6 +92,9 @@ class AgentTest {
         assertThat(sources.getValue()).extracting(Source::fileName).containsExactly("handbook.pdf", "policy.pdf");
         assertThat(steps.getValue()).containsExactly("Searched for \"refund time\"",
                 "Searched for \"repair time\" in policy.pdf");
+        // Two tool rounds and the answer. Counting questions would miss two of the three.
+        assertThat(mockingDetails(budget).getInvocations())
+                .filteredOn(call -> call.getMethod().getName().equals("takeChatCall")).hasSize(3);
     }
 
     @Test
@@ -150,7 +159,7 @@ class AgentTest {
 
     private List<ChatService.Event> ask(String question) {
         when(messages.findLatest(any(), anyInt())).thenReturn(List.of());
-        return service.answer(session, question, ticked).collectList().block(Duration.ofSeconds(10));
+        return service.answer(session, "address", question, ticked).collectList().block(Duration.ofSeconds(40));
     }
 
     private void modelReplies(ChatResponse first, ChatResponse... others) {

@@ -28,7 +28,8 @@ class DocumentRepository {
         return jdbc.sql("""
                 SELECT id, file_name, content_type, size_bytes, status, error, page_count, read_from_image,
                        created_at
-                FROM document WHERE session_id = ? ORDER BY created_at""")
+                FROM document WHERE session_id = ? AND created_at > now() - interval '24 hours'
+                ORDER BY created_at""")
                 .param(sessionId)
                 .query((row, n) -> new DocumentInfo(row.getObject("id", UUID.class), row.getString("file_name"),
                         row.getString("content_type"), row.getLong("size_bytes"),
@@ -39,7 +40,9 @@ class DocumentRepository {
     }
 
     Optional<DocumentText> findText(UUID sessionId, UUID id) {
-        return jdbc.sql("SELECT file_name, status, extracted_text FROM document WHERE session_id = ? AND id = ?")
+        return jdbc.sql("""
+                SELECT file_name, status, extracted_text FROM document
+                WHERE session_id = ? AND id = ? AND created_at > now() - interval '24 hours'""")
                 .params(sessionId, id)
                 .query((row, n) -> new DocumentText(row.getString("file_name"),
                         DocumentInfo.Status.valueOf(row.getString("status")), row.getString("extracted_text")))
@@ -60,6 +63,14 @@ class DocumentRepository {
     /** The chunks go too, through the foreign key. Returns false if this session has no such document. */
     boolean delete(UUID sessionId, UUID id) {
         return jdbc.sql("DELETE FROM document WHERE session_id = ? AND id = ?").params(sessionId, id).update() > 0;
+    }
+
+    /** The chunks go too, through the foreign key. */
+    List<DocumentDeleted> deleteExpired() {
+        return jdbc.sql("""
+                DELETE FROM document WHERE created_at <= now() - interval '24 hours' RETURNING session_id, id""")
+                .query((row, n) -> new DocumentDeleted(row.getObject("session_id", UUID.class),
+                        row.getObject("id", UUID.class))).list();
     }
 
     /** The work queue lives in memory, so anything still processing at startup was lost. */
