@@ -2,19 +2,32 @@ package com.docchat.document;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.chat.prompt.ChatOptions;
+import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.embedding.Embedding;
 import org.springframework.ai.embedding.EmbeddingModel;
@@ -28,10 +41,14 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import com.google.genai.Client;
+import com.jayway.jsonpath.JsonPath;
+
+import reactor.core.publisher.Flux;
 
 /** Uses the test database, and a fake embedding model so that no key or free quota is needed. */
 @SpringBootTest(properties = {"docchat.ai.api-key=test", "spring.ai.model.embedding.text=none"})
@@ -52,6 +69,9 @@ class DocumentApiTest {
     @Autowired
     private Client gemini;
 
+    @MockitoBean
+    private ChatModel chatModel;
+
     private final UUID alice = UUID.randomUUID();
     private final UUID bob = UUID.randomUUID();
 
@@ -59,6 +79,9 @@ class DocumentApiTest {
     void emptyTheTestDatabase() {
         assertThat(jdbc.sql("SELECT current_database()").query(String.class).single()).isEqualTo("docchat_test");
         jdbc.sql("DELETE FROM document").update();
+        jdbc.sql("DELETE FROM message").update();
+        when(chatModel.getOptions()).thenReturn(ChatOptions.builder().build());
+        when(chatModel.getDefaultOptions()).thenReturn(ChatOptions.builder().build());
     }
 
     @Test
@@ -94,6 +117,31 @@ class DocumentApiTest {
 
         waitFor(alice, "FAILED");
         assertThat(jdbc.sql("SELECT count(*) FROM vector_store").query(Integer.class).single()).isZero();
+    }
+
+    @Test
+    void answersFromTheChosenDocumentAndKeepsTheConversationPrivate() throws Exception {
+        upload(alice, "bikes.txt", "Refunds for bikes take fourteen days".getBytes(StandardCharsets.UTF_8));
+        waitFor(alice, "READY");
+        upload(alice, "cars.txt", "Refunds for cars take ninety days".getBytes(StandardCharsets.UTF_8));
+        await().atMost(Duration.ofSeconds(30))
+                .untilAsserted(() -> list(alice).andExpect(jsonPath("$[1].status").value("READY")));
+        String cars = JsonPath.read(list(alice).andReturn().getResponse().getContentAsString(), "$[1].id");
+        when(chatModel.stream(any(Prompt.class))).thenReturn(Flux.just(
+                new ChatResponse(List.of(new Generation(new AssistantMessage("Ninety days [1]"))))));
+
+        assertThat(chat(alice, "Refunds for bikes?", "[\"" + cars + "\"]")).contains("cars.txt", "event:done");
+
+        ArgumentCaptor<Prompt> prompt = ArgumentCaptor.forClass(Prompt.class);
+        verify(chatModel).stream(prompt.capture());
+        assertThat(prompt.getValue().getContents()).contains("ninety days").doesNotContain("fourteen days");
+        messages(alice).andExpect(jsonPath("$.length()").value(2)).andExpect(jsonPath("$[0].role").value("USER"))
+                .andExpect(jsonPath("$[1].sources[0].fileName").value("cars.txt"));
+
+        messages(bob).andExpect(jsonPath("$").isEmpty());
+        assertThat(chat(bob, "Refunds for cars?", "[\"" + cars + "\"]")).contains("upload a document first");
+        mvc.perform(post("/api/documents/{id}/summary", cars).header(DocumentController.SESSION, bob))
+                .andExpect(status().isNotFound());
     }
 
     @Test
@@ -134,6 +182,18 @@ class DocumentApiTest {
 
     private ResultActions list(UUID session) throws Exception {
         return mvc.perform(get("/api/documents").header(DocumentController.SESSION, session));
+    }
+
+    private ResultActions messages(UUID session) throws Exception {
+        return mvc.perform(get("/api/messages").header(DocumentController.SESSION, session));
+    }
+
+    private String chat(UUID session, String question, String documentIds) throws Exception {
+        var started = mvc.perform(post("/api/chat").header(DocumentController.SESSION, session)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"message\":\"" + question + "\",\"documentIds\":" + documentIds + "}"))
+                .andExpect(request().asyncStarted()).andReturn();
+        return mvc.perform(asyncDispatch(started)).andReturn().getResponse().getContentAsString();
     }
 
     private ResultActions search(UUID session, String query) throws Exception {

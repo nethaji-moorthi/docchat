@@ -1,13 +1,18 @@
 package com.docchat.chat;
 
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.docchat.ai.GeminiAccess;
@@ -16,13 +21,14 @@ import jakarta.validation.Valid;
 import reactor.core.publisher.Flux;
 
 /**
- * Streams answers as server-sent events: many "token" events, then one "done" or "error".
+ * Streams answers as server-sent events: many "token" events, one "sources", then "done". Or "error" at any point.
  * Text is wrapped in JSON because plain event data would lose leading spaces and line breaks.
  */
 @RestController
 public class ChatController {
 
     private static final Logger log = LoggerFactory.getLogger(ChatController.class);
+    private static final String SESSION = "X-Session-Id";
 
     private final ChatService chatService;
 
@@ -31,9 +37,23 @@ public class ChatController {
     }
 
     @PostMapping(path = "/api/chat", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Flux<ServerSentEvent<Map<String, String>>> chat(@Valid @RequestBody ChatRequest request) {
-        return chatService.answer(request.message())
-                .map(text -> event("token", Map.of("text", text)))
+    public Flux<ServerSentEvent<Object>> chat(@RequestHeader(SESSION) UUID sessionId,
+            @Valid @RequestBody ChatRequest request) {
+        return toEvents(chatService.answer(sessionId, request.message(), request.documentIds()));
+    }
+
+    @PostMapping(path = "/api/documents/{id}/summary", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public Flux<ServerSentEvent<Object>> summarise(@RequestHeader(SESSION) UUID sessionId, @PathVariable UUID id) {
+        return toEvents(chatService.summarise(sessionId, id));
+    }
+
+    @GetMapping("/api/messages")
+    public List<ChatMessage> messages(@RequestHeader(SESSION) UUID sessionId) {
+        return chatService.conversation(sessionId);
+    }
+
+    private static Flux<ServerSentEvent<Object>> toEvents(Flux<ChatService.Event> events) {
+        return events.map(event -> event(event.name(), event.data()))
                 .concatWith(Flux.just(event("done", Map.of())))
                 .onErrorResume(error -> {
                     log.warn("Chat request failed", error);
@@ -41,7 +61,7 @@ public class ChatController {
                 });
     }
 
-    private static ServerSentEvent<Map<String, String>> event(String name, Map<String, String> data) {
+    private static ServerSentEvent<Object> event(String name, Object data) {
         return ServerSentEvent.builder(data).event(name).build();
     }
 }

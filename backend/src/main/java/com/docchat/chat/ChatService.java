@@ -1,12 +1,21 @@
 package com.docchat.chat;
 
 import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Function;
 
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.messages.Message;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.docchat.ai.GeminiAccess;
+import com.docchat.document.DocumentIndexer;
+import com.docchat.document.DocumentService;
 
 import reactor.core.publisher.Flux;
 import reactor.core.scheduler.Schedulers;
@@ -14,29 +23,101 @@ import reactor.core.scheduler.Schedulers;
 @Service
 public class ChatService {
 
-    /** The system prompt: standing instructions sent to the model with every question. */
-    private static final String SYSTEM_PROMPT = """
-            You are DocChat, a helpful assistant.
-            Answer clearly and briefly. If you are not sure about something, say so instead of guessing.
-            """;
+    /** One server-sent event: "token" for a piece of text, "sources" once at the end. */
+    record Event(String name, Object data) {
+    }
+
+    /** Sent with each question, because the model remembers nothing between calls */
+    private static final int HISTORY_MESSAGES = 6;
+    private static final int SHOWN_MESSAGES = 100;
 
     private final ChatClient chatClient;
     private final GeminiAccess gemini;
+    private final DocumentService documents;
+    private final DocumentIndexer indexer;
+    private final MessageRepository messages;
     private final Duration timeout;
+    private final int summaryMaxCharacters;
 
-    public ChatService(ChatClient.Builder builder, GeminiAccess gemini,
-            @Value("${docchat.ai.timeout}") Duration timeout) {
-        this.chatClient = builder.defaultSystem(SYSTEM_PROMPT).build();
+    ChatService(ChatClient.Builder builder, GeminiAccess gemini, DocumentService documents, DocumentIndexer indexer,
+            MessageRepository messages, @Value("${docchat.ai.timeout}") Duration timeout,
+            @Value("${docchat.ai.summary-max-characters}") int summaryMaxCharacters) {
+        this.chatClient = builder.build();
         this.gemini = gemini;
+        this.documents = documents;
+        this.indexer = indexer;
+        this.messages = messages;
         this.timeout = timeout;
+        this.summaryMaxCharacters = summaryMaxCharacters;
     }
 
-    /** Returns the answer piece by piece, as the model writes it. Fails if the model goes quiet for too long. */
-    public Flux<String> answer(String question) {
+    /** Finds the closest passages and streams an answer based only on them. */
+    Flux<Event> answer(UUID sessionId, String question, List<UUID> documentIds) {
         gemini.requireConfigured();
-        return chatClient.prompt().user(question).stream().content()
-                // The Gemini client blocks while it waits, so keep it off the web request thread.
-                .subscribeOn(Schedulers.boundedElastic())
-                .timeout(timeout);
+        return inBackground(Flux.defer(() -> {
+            if (!documents.hasReady(sessionId, documentIds)) {
+                return Flux.just(token("Please upload a document first, and wait until it is ready."),
+                        sources(List.of()));
+            }
+            var history = messages.findLatest(sessionId, HISTORY_MESSAGES);
+            var passages = indexer.search(sessionId, searchText(history, question), documentIds);
+            return stream(sessionId, question, Prompts.forAnswer(history, passages, question),
+                    answer -> Prompts.citedSources(answer, passages));
+        }));
+    }
+
+    /** Sends the whole text, because a few passages would miss most of the document. */
+    Flux<Event> summarise(UUID sessionId, UUID documentId) {
+        gemini.requireConfigured();
+        var document = documents.readyText(sessionId, documentId);
+        if (document.text().length() > summaryMaxCharacters) {
+            throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE,
+                    "This document is too long to summarise. You can still ask questions about it.");
+        }
+        return inBackground(stream(sessionId, "Summarise " + document.fileName(),
+                Prompts.forSummary(document.fileName(), document.text()), answer -> List.of()));
+    }
+
+    List<ChatMessage> conversation(UUID sessionId) {
+        return messages.findLatest(sessionId, SHOWN_MESSAGES);
+    }
+
+    private Flux<Event> stream(UUID sessionId, String question, List<Message> prompt,
+            Function<String, List<Source>> findSources) {
+        return Flux.defer(() -> {
+            StringBuilder answer = new StringBuilder();
+            return chatClient.prompt().messages(prompt).stream().content()
+                    .doOnNext(answer::append)
+                    .map(ChatService::token)
+                    // Runs only when the model finishes normally, so half an answer is never saved.
+                    .concatWith(Flux.defer(() -> {
+                        if (answer.toString().isBlank()) {
+                            return Flux.error(new IllegalStateException("The model returned an empty answer"));
+                        }
+                        var cited = findSources.apply(answer.toString());
+                        messages.save(sessionId, question, answer.toString(), cited);
+                        return Flux.just(sources(cited));
+                    }));
+        });
+    }
+
+    /** The database and the Gemini client block while they wait, so keep them off the web request thread. */
+    private Flux<Event> inBackground(Flux<Event> events) {
+        return events.subscribeOn(Schedulers.boundedElastic()).timeout(timeout);
+    }
+
+    /** "What about used ones?" finds nothing alone, so a follow-up is searched with the question before it. */
+    private static String searchText(List<ChatMessage> history, String question) {
+        return history.stream().filter(message -> message.role() == ChatMessage.Role.USER)
+                .reduce((first, second) -> second).map(previous -> previous.text() + "\n" + question)
+                .orElse(question);
+    }
+
+    private static Event token(String text) {
+        return new Event("token", Map.of("text", text));
+    }
+
+    private static Event sources(List<Source> sources) {
+        return new Event("sources", sources);
     }
 }

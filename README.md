@@ -17,12 +17,14 @@ Then open <http://localhost:8080/api/status>.
 
 | Endpoint | Purpose |
 |---|---|
-| `POST /api/chat` | Takes `{"message": "..."}` and streams the answer as server-sent events: `token` events, then `done` or `error` |
+| `POST /api/chat` | Takes `{"message": "...", "documentIds": []}` and answers from the session's documents. Streams server-sent events: `token` events, `sources` with file and page, then `done`; or `error` |
+| `POST /api/documents/{id}/summary` | Streams a summary of one document, with the same events |
+| `GET /api/messages` | Returns the session's conversation |
 | `POST /api/documents` | Uploads a PDF, DOCX or text file as the form field `file`, up to 10 MB and 50 pages. Indexing continues in the background |
 | `GET /api/documents` | Lists this session's documents and their status |
 | `POST /api/search` | Takes `{"query": "..."}` and returns the closest passages with file, page and score |
 
-The document and search endpoints need an `X-Session-Id` header containing a random UUID. Each session sees only its own documents.
+Every endpoint except `/api/status` needs an `X-Session-Id` header containing a random UUID. Each session sees only its own documents and messages.
 
 The build plan is in [docs/plan](docs/plan/README.md).
 

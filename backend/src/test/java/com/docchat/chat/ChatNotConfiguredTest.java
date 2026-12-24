@@ -22,7 +22,7 @@ class ChatNotConfiguredTest {
 
     @Test
     void startsButRefusesToChat() throws Exception {
-        mvc.perform(post("/api/chat").contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"Hi\"}"))
+        mvc.perform(post("/api/chat").header("X-Session-Id", UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"Hi\"}"))
                 .andExpect(status().isServiceUnavailable());
     }
 
