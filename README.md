@@ -20,7 +20,7 @@ A model such as Gemini has not read your file. DocChat finds the passages that f
 **When you upload a file**
 
 ```mermaid
-flowchart LR
+flowchart TD
     A[PDF, Word, text or photo] --> B[Extract the text of each page]
     B --> C[Cut it into chunks, each with the page title]
     C --> D[Gemini turns each chunk into an embedding]
@@ -32,7 +32,7 @@ An embedding is a list of numbers that represents meaning. Texts with similar me
 **When you ask a question**
 
 ```mermaid
-flowchart LR
+flowchart TD
     Q[Question] --> M{Gemini chooses a step}
     M -->|list, search or read, up to 4 times| T[Your documents in Postgres]
     T --> M
@@ -43,9 +43,12 @@ flowchart LR
 
 Because the model picks its own steps, DocChat is an *agent*. It can search again with other words, list what you uploaded or read a whole file, which one fixed search cannot.
 
-| A source opened from an answer | On a phone |
-|---|---|
-| ![The passage from page 3 of the handbook that the answer is based on](docs/images/answer-with-source.png) | <img src="docs/images/phone.png" width="260" alt="DocChat on a phone, with a question, the search it made, the answer and its source"> |
+**A source opened from an answer, and DocChat on a phone**
+
+<p>
+  <img src="docs/images/answer-with-source.png" width="560" alt="The passage from page 3 of the handbook that the answer is based on">
+  <img src="docs/images/phone.png" width="220" alt="DocChat on a phone, with a question, the search it made, the answer and its source">
+</p>
 
 ## Decisions and trade-offs
 
