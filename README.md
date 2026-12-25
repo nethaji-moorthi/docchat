@@ -1,8 +1,10 @@
 # DocChat
 
-Upload a document and ask questions about it. Work in progress.
+Upload a document, ask questions about it, and see the page each answer came from.
 
-Planned stack: Java 21, Spring Boot, Spring AI, Gemini, Postgres with pgvector, and Angular.
+**Try it: <https://nethaji-moorthi.github.io/docchat/>**. The free server sleeps when nobody uses it, so the first visit can take about two minutes.
+
+Built with Java 21, Spring Boot, Spring AI, Gemini, Postgres with pgvector, and Angular.
 
 ## Who can use it
 

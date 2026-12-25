@@ -1,6 +1,6 @@
 # Phase 4: Angular UI
 
-**Status:** built and tested, not merged. [Back to the plan](README.md)
+**Status:** done and live since 2026-12-25. [Back to the plan](README.md)
 
 **Goal:** a visitor opens one page, uploads a file, asks questions, and clicks a source to see the passage the answer came from. It works on a phone too.
 
@@ -101,7 +101,7 @@ On a phone, the documents move above the chat.
 - [x] Show the warning about confidential files in a red box with a warning sign
 - [x] Support more window sizes and older browsers: large screens, phones on their side, larger touch targets, and styles without the newest CSS features
 - [x] Update the tests: 29 for the frontend and 26 for the backend
-- [ ] Check in Firefox and Safari
+- [x] Check in Firefox. It works. Safari is not tested
 
 **Done when:** all six changes work in a real browser and every test passes.
 

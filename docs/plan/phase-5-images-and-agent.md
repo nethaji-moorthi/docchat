@@ -1,6 +1,6 @@
 # Phase 5: Images and agent behaviour
 
-**Status:** built and tested, not merged. [Back to the plan](README.md)
+**Status:** done and live since 2026-12-25. [Back to the plan](README.md)
 
 **Goal:** photos and scanned pages become searchable, and the model decides for itself how to answer: list the documents, search them, search again with other words, or read a whole document. The page shows which steps it took.
 
