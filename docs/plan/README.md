@@ -21,7 +21,7 @@ ASK      question -> embedding -> find the closest chunks -> chunks + question t
 | [5. Images and agent behaviour](phase-5-images-and-agent.md) | Scanned files work; the model can choose tools | Done |
 | [6. Safe to publish](phase-6-safe-to-publish.md) | Usage limits, deletion and privacy | Done |
 | [7. Measure and deploy](phase-7-measure-and-deploy.md) | Tested accuracy, full public site: <https://nethaji-moorthi.github.io/docchat/> | Done |
-| 8. Showcase | README, screenshots and recording | Planned |
+| [8. Showcase](phase-8-showcase.md) | README, screenshots, recording and portfolio | In progress |
 
 Each phase gets its own step-by-step file before work on it starts.
 

@@ -2,9 +2,72 @@
 
 Upload a document, ask questions about it, and see the page each answer came from.
 
-**Try it: <https://nethaji-moorthi.github.io/docchat/>**. The free server sleeps when nobody uses it, so the first visit can take about two minutes.
+**[Try DocChat](https://nethaji-moorthi.github.io/docchat/)**. The free server sleeps when nobody uses it, so the first visit can take about two minutes. It is not offered in the EEA, Switzerland or the UK ([why](#who-can-use-it)).
+
+![DocChat compares the refund times of two shops. It shows the searches it made, the answer, and links to the page of each source.](docs/images/photo-and-scan.png)
 
 Built with Java 21, Spring Boot, Spring AI, Gemini, Postgres with pgvector, and Angular.
+
+- **Every answer shows its source.** The page number comes from the database, not from the model, so it cannot be made up.
+- **It reads photos and scans** as well as PDF, Word and text files.
+- **It says when it does not know.** If the documents do not contain the answer, it is told to say so instead of guessing.
+- **It is measured.** 20 of 20 right on short documents, and 14 of 14 on a long one, up from 8 after a fix. These are small tests with made-up documents. [See all results](evaluation/README.md).
+
+## How it works
+
+A model such as Gemini has not read your file. DocChat finds the passages that fit the question and sends them along. This is called retrieval-augmented generation, or RAG.
+
+**When you upload a file**
+
+```mermaid
+flowchart LR
+    A[PDF, Word, text or photo] --> B[Extract the text of each page]
+    B --> C[Cut it into chunks, each with the page title]
+    C --> D[Gemini turns each chunk into an embedding]
+    D --> E[(Postgres with pgvector)]
+```
+
+An embedding is a list of numbers that represents meaning. Texts with similar meanings have similar numbers, so a question about "money back" finds a passage about an amount that is "credited". Gemini also reads the text of photos and scanned pages.
+
+**When you ask a question**
+
+```mermaid
+flowchart LR
+    Q[Question] --> M{Gemini chooses a step}
+    M -->|list, search or read, up to 4 times| T[Your documents in Postgres]
+    T --> M
+    M -->|enough found| W[Answer with source numbers]
+    W --> J[Java adds file and page]
+    J --> P[Angular page]
+```
+
+Because the model picks its own steps, DocChat is an *agent*. It can search again with other words, list what you uploaded or read a whole file, which one fixed search cannot.
+
+| A source opened from an answer | On a phone |
+|---|---|
+| ![The passage from page 3 of the handbook that the answer is based on](docs/images/answer-with-source.png) | <img src="docs/images/phone.png" width="260" alt="DocChat on a phone, with a question, the search it made, the answer and its source"> |
+
+## Decisions and trade-offs
+
+| Decision | Gain | Price |
+|---|---|---|
+| Send the best passages, not the whole file | Exact sources, several files at once, fewer tokens | A passage that the search misses is missing from the answer |
+| pgvector inside Postgres, not a separate vector database | One database, and a file is deleted together with its search index | Less suited to many millions of passages |
+| An agent, not one fixed search | Searches again with other words, lists files, reads one in full | About three times slower on short documents, and at least two model calls |
+| Java looks up the page numbers | The model cannot invent a page | It can still cite the wrong passage |
+| Visitors are separated in the search itself, on the server | A trick in a document cannot reach other visitors' files | Every search has to carry the filter |
+| Free hosting and the free Gemini tier | Costs nothing | Slow first visit, daily limits, not offered everywhere |
+
+## What went wrong, and how it was found
+
+- **Lost page titles.** On a long manual, only 8 of 14 answers were right. Lower chunks said "this machine" without naming it. Repeating the page title in every chunk brought it to 14 of 14. Smaller chunks, the obvious idea, had made it worse.
+- **Visitors crowding each other out.** The vector index finds the closest passages first and filters by visitor afterwards. With 2,000 passages from somebody else, a visitor's own search found 0 of 3. With pgvector's `iterative_scan` it found all 3.
+- **An endless wait.** When Gemini stalled, the time limit did not work, because the "reactive" call was blocking the request thread. It now runs on a separate thread.
+- **Saying "not found" without looking.** The agent sometimes answered before searching. It now has to search first.
+
+## What a production version would need
+
+Login, the paid Gemini tier with its data terms, a job queue that survives a restart, storage for the original files, keyword search beside the search by meaning, and monitoring.
 
 ## Who can use it
 
@@ -29,46 +92,6 @@ All visitors together can use about 400 AI calls, 250 full pages of uploads and 
 **Your files:** documents and chats disappear from the page after 24 hours and are then deleted. You can delete them yourself at any time. Do not upload confidential files, because the text is sent to Google Gemini and Google may use it to improve its products.
 
 To run DocChat with other limits, change the `docchat.limits` and `docchat.visitor` settings in `backend/src/main/resources/application.properties`. Set `AI_ENABLED=false` to pause everything that calls Gemini.
-
-## Accuracy
-
-We asked 20 questions with known answers about four small, made-up documents: two PDFs, a photo and a PDF with a scanned page. Measured on 25 December 2026 with `gemini-3.5-flash-lite`, one run each.
-
-| | Agent (default) | Fixed search |
-|---|---|---|
-| Right answers | 20 of 20 | 20 of 20 |
-| Right page cited | 16 of 16 | 16 of 16 |
-| Typical time for a full answer (median) | 5.9 s | 1.9 s |
-| Slowest answer | 12.9 s | 5.8 s |
-
-Four of the questions have no answer in the documents, and both versions said so each time.
-
-- **What this does not show:** the documents are short and clear, so the test is too easy to say which version is more accurate. Real phone photos are not measured.
-- **A corrected rule:** the scoring first marked "one-year warranty" as wrong, because it expected "one year". The rule was fixed and the saved answers were scored again.
-- **Waiting:** seven answers were first refused by DocChat's own limit per minute and asked again. The times leave out that waiting.
-
-### A harder test: a long document with similar pages
-
-14 questions about a made-up 20-page manual with 20 similar machines. Only the top of each page names the machine. One run each on 25 December 2026, with the same model.
-
-| | Right | Wrongly said "not found" | Found the page but did not name the machine | Wrong fact |
-|---|---|---|---|---|
-| Fixed search, 5 chunks of 500 tokens | 6 | 6 | 2 | 0 |
-| Agent, 5 chunks of 500 tokens | 8 | 5 | 1 | 0 |
-| Fixed search, 10 chunks of 250 tokens | 6 | 1 | 3 | 4 |
-| Agent, 10 chunks of 250 tokens | 6 | 5 | 2 | 1 |
-| **Fixed search, 500 tokens, page title in every chunk** | **13** | 1 | 0 | 0 |
-| **Agent, 500 tokens, page title in every chunk (default)** | **14** | 0 | 0 | 0 |
-
-Two of the 14 questions have no answer in the manual. Saying so counts as right.
-
-**What went wrong at first:** when a page was cut into chunks, the lower chunks no longer said what the page was about. Smaller chunks did not help and led to wrong facts. DocChat now repeats the page's title in every chunk, which raised the fixed search from 6 to 13 of 14 and the agent from 8 to 14.
-
-**What to keep in mind:** the titles were added because of this test and checked with the same questions, and every page of this manual starts with a clear title. Expect less from documents without titles.
-
-**Known weakness:** a search for an exact code, such as a part number, can still miss, because embeddings compare meaning and not spelling. The fixed search missed one. The agent found it by searching for the code alone, but one run does not show that it always will.
-
-The questions, documents and answers are in `evaluation/`. With the backend running, `node evaluation/run.mjs my-run` repeats the test. It asks 22 questions, so raise `docchat.visitor.questions-per-day` first.
 
 ## Run the backend
 
