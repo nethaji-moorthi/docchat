@@ -36,7 +36,7 @@ We asked 20 questions with known answers about four small, made-up documents: tw
 |---|---|---|
 | Right answers | 20 of 20 | 20 of 20 |
 | Right page cited | 16 of 16 | 16 of 16 |
-| Typical time for a full answer | 6.5 s | 1.9 s |
+| Typical time for a full answer (median) | 5.9 s | 1.9 s |
 | Slowest answer | 12.9 s | 5.8 s |
 
 Four of the questions have no answer in the documents, and both versions said so each time.
@@ -49,7 +49,7 @@ Four of the questions have no answer in the documents, and both versions said so
 
 14 questions about a made-up 20-page manual with 20 similar machines. Only the top of each page names the machine. One run each on 25 December 2026, with the same model.
 
-| | Right | Said "not found" | Found the page but did not name the machine | Wrong fact |
+| | Right | Wrongly said "not found" | Found the page but did not name the machine | Wrong fact |
 |---|---|---|---|---|
 | Fixed search, 5 chunks of 500 tokens | 6 | 6 | 2 | 0 |
 | Agent, 5 chunks of 500 tokens | 8 | 5 | 1 | 0 |
@@ -57,6 +57,8 @@ Four of the questions have no answer in the documents, and both versions said so
 | Agent, 10 chunks of 250 tokens | 6 | 5 | 2 | 1 |
 | **Fixed search, 500 tokens, page title in every chunk** | **13** | 1 | 0 | 0 |
 | **Agent, 500 tokens, page title in every chunk (default)** | **14** | 0 | 0 | 0 |
+
+Two of the 14 questions have no answer in the manual. Saying so counts as right.
 
 **What went wrong at first:** when a page was cut into chunks, the lower chunks no longer said what the page was about. Smaller chunks did not help and led to wrong facts. DocChat now repeats the page's title in every chunk, which raised the fixed search from 6 to 13 of 14 and the agent from 8 to 14.
 
