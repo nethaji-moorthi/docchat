@@ -1,6 +1,6 @@
 # Phase 7: Measure and deploy
 
-**Status:** in progress. [Back to the plan](README.md)
+**Status:** done on 2026-12-25. Live at <https://nethaji-moorthi.github.io/docchat/>. [Back to the plan](README.md)
 
 **Goal:** a measured accuracy that can be shown to others, and the complete DocChat running on a public address.
 
@@ -95,13 +95,15 @@ With either option, the page says that DocChat is for adults and for professiona
 **If it fails:** Render can go back to the earlier deployment, and the earlier version does not use the database.
 
 ## Step 5: Turn on AI and test before sharing
-- [ ] Set the limit per internet address to 1 for the test, then you add the Gemini key
-- [ ] Ask one question, then try again with a new session and a faked address header. It must be refused
-- [ ] Set `VISITOR_ADDRESS_HEADER`, and set the limit back to 40
-- [ ] Check the region rule, and whether the server receives a country header that visitors cannot fake
-- [ ] Upload a 50-page PDF and a PDF with 10 scanned pages, and watch the memory (512 MB)
-- [ ] Measure how long the server takes to wake up
-- [ ] Try it on a phone and in Firefox or Safari
+- [x] Set the limit per internet address to 1 for the test, then you add the Gemini key. First live answer: right, page 3 cited, 8 seconds
+- [x] Ask one question, then try again with a new session and a faked address header. All refused: a faked `CF-Connecting-IP` is blocked before it reaches DocChat, and faked `X-Forwarded-For` and `True-Client-IP` headers make no difference
+- [x] Ask one question from another network, such as a phone on mobile data. It was answered and the second one refused, so each visitor has a limit of their own
+- [x] Set `VISITOR_ADDRESS_HEADER` to `CF-Connecting-IP`, and set the limit back to 40. More than one question works again
+- [x] Check the region rule. A London time zone is refused. `VISITOR_COUNTRY_HEADER` is set to `CF-IPCountry`, and a faked country from India changed nothing. Not proven: that the real country arrives. That needs a visit from Europe, for example with a VPN
+- [x] Upload a 50-page PDF and a PDF with 10 scanned pages, and watch the memory (512 MB). Ready after 78 and 131 seconds, no restart, and a question about each was answered with the right page. Then two 10-page scans and a 50-page PDF at the same moment: files are processed one at a time, all ready after 280 seconds, no restart, three right answers. Render shows no memory chart on the free plan, so the room left is unknown
+- [x] Measure how long the server takes to wake up: about 95 seconds. Render first answered with two 502 error pages; the page treats those as "not ready yet" and keeps trying for 3 minutes
+- [x] Check in Render's log whether the 502 is a normal part of waking up, or a failed first start. The app started once and without memory errors, so it is part of waking up
+- [x] Try it on a phone and in Firefox. Both work. Safari and a screen reader are not tested
 
 **Done when:** a stranger could use the site safely.
 

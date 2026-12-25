@@ -1,6 +1,6 @@
 # Phase 6: Safe to publish
 
-**Status:** built and tested, not merged. [Back to the plan](README.md)
+**Status:** done and live since 2026-12-25. [Back to the plan](README.md)
 
 **Goal:** strangers can use DocChat without using up the free Gemini limit, filling the database or leaving their documents behind.
 
@@ -61,7 +61,7 @@ From Google AI Studio on 2026-12-24, free tier:
 ## Step 3: Limit each visitor
 - [x] Limit questions, uploads, files and chunks, for each session and for each IP address
 - [x] Read the visitor's address from a header only when it is configured (`VISITOR_ADDRESS_HEADER`). Render passes on an `X-Forwarded-For` header that the visitor wrote, so it cannot be trusted
-- [ ] In Phase 7, send a faked header to the public server, then set `VISITOR_ADDRESS_HEADER`. Until it is set, all visitors behind Render look like a few shared addresses and would use up one limit together
+- [x] In Phase 7, send a faked header to the public server, then set `VISITOR_ADDRESS_HEADER`. Until it is set, all visitors behind Render look like a few shared addresses and would use up one limit together
 - [x] Limit how many answers are written at the same time
 - [x] Show the message on the page, and when to come back
 

@@ -1,6 +1,6 @@
 # Phase 3: Answers with sources
 
-**Status:** built and tested, on a PC and in GitHub Actions. Not merged yet. [Back to the plan](README.md)
+**Status:** done and live since 2026-12-25. [Back to the plan](README.md)
 
 **Goal:** ask a question and get an answer written from your own documents, with the file and page it came from. If the documents don't contain the answer, DocChat says so.
 
@@ -91,7 +91,7 @@ question -> find the 5 closest chunks (Phase 2) -> number them [1] to [5]
 - [x] Check that no key or connection string is in the logs or changes
 - [x] Update the README with the new endpoints
 - [x] Commit and push, each after approval
-- [ ] Do not merge into `main` until the production database is set up on Render
+- [x] Do not merge into `main` until the production database is set up on Render
 
 ## What testing found
 

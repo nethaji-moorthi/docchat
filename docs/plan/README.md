@@ -15,12 +15,12 @@ ASK      question -> embedding -> find the closest chunks -> chunks + question t
 |---|---|---|
 | 0. Hosting test | A small app is live on Render | Done |
 | [1. First AI call](phase-1-first-ai-call.md) | `POST /api/chat` streams a Gemini answer | Done |
-| [2. Upload and index](phase-2-upload-and-index.md) | Documents can be searched by meaning | Built and tested, not merged |
-| [3. Answers with sources](phase-3-answers-with-sources.md) | Answers cite file and page | Built and tested, not merged |
-| [4. Angular UI](phase-4-angular-ui.md) | Upload, chat and sources in the browser | Built and tested, not merged |
-| [5. Images and agent behaviour](phase-5-images-and-agent.md) | Scanned files work; the model can choose tools | Built and tested, not merged |
-| [6. Safe to publish](phase-6-safe-to-publish.md) | Usage limits, deletion and privacy | Built and tested, not merged |
-| [7. Measure and deploy](phase-7-measure-and-deploy.md) | Tested accuracy, full public site | In progress |
+| [2. Upload and index](phase-2-upload-and-index.md) | Documents can be searched by meaning | Done |
+| [3. Answers with sources](phase-3-answers-with-sources.md) | Answers cite file and page | Done |
+| [4. Angular UI](phase-4-angular-ui.md) | Upload, chat and sources in the browser | Done |
+| [5. Images and agent behaviour](phase-5-images-and-agent.md) | Scanned files work; the model can choose tools | Done |
+| [6. Safe to publish](phase-6-safe-to-publish.md) | Usage limits, deletion and privacy | Done |
+| [7. Measure and deploy](phase-7-measure-and-deploy.md) | Tested accuracy, full public site: <https://nethaji-moorthi.github.io/docchat/> | Done |
 | 8. Showcase | README, screenshots and recording | Planned |
 
 Each phase gets its own step-by-step file before work on it starts.

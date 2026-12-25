@@ -1,6 +1,6 @@
 # Phase 2: Upload and index
 
-**Status:** built and tested, on a PC and in GitHub Actions. Not merged yet. [Back to the plan](README.md)
+**Status:** done and live since 2026-12-25. [Back to the plan](README.md)
 
 **Goal:** upload a PDF, DOCX or TXT and find the right passage by meaning, even when the wording differs. Written answers come in Phase 3.
 
@@ -51,7 +51,7 @@ upload -> check -> save row (PROCESSING) -> reply 202
 - [x] Read PDFs page by page, so each chunk keeps its page number
 - [x] Read DOCX and TXT with Tika, without page numbers
 - [x] Split into chunks of about 500 tokens with a 50-token overlap
-- [ ] Compare chunk sizes on a longer real document
+- [x] Compare chunk sizes on a longer document. Done in [Phase 7](phase-7-measure-and-deploy.md) with a made-up manual, not a real one: 500 tokens stays
 
 **Done when:** a test shows that chunks keep the right page number.
 
@@ -83,7 +83,7 @@ upload -> check -> save row (PROCESSING) -> reply 202
 ## Step 10: Review and save
 - [x] Check that no key or connection string is in the logs or changes
 - [x] Commit and push the branch, each after approval
-- [ ] Do not merge into `main` until the production database is set up on Render
+- [x] Do not merge into `main` until the production database is set up on Render
 
 ## What testing found
 
