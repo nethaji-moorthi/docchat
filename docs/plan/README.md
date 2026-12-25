@@ -31,7 +31,7 @@ Each phase gets its own step-by-step file before work on it starts.
 |---|---|
 | Backend | Java 21, Spring Boot 4.2, Spring AI 2.1 |
 | Frontend | Angular 22 |
-| Chat model | `gemini-3.8-flash`, with `gemini-3.5-flash-lite` as a config switch |
+| Chat model | `gemini-3.5-flash-lite`. The free tier allows only 20 requests a day for `gemini-3.8-flash` |
 | Embeddings | `gemini-embedding-001`, 768 dimensions |
 | Database | Neon Postgres with pgvector |
 | Hosting | Render (backend), GitHub Pages (frontend) |

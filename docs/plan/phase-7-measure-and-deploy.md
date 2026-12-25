@@ -56,8 +56,8 @@ With either option, the page says that DocChat is for adults and for professiona
 - [x] Make chunk size and number of results settings (`docchat.search.*`), all 52 backend tests pass
 - [x] Repeat the page's title in every later chunk of that page. Cause of most mistakes: lower chunks say only "this machine". All 53 backend tests pass
 - [x] Repeat the long test with the titles, fixed search: 13 of 14 right, up from 6, and no wrong facts. The miss is a search for an exact part number
-- [ ] Repeat it with the agent, after Google's day resets (about 1:30 pm in India on 2026-12-25), and add the result to the README
-- [ ] Try `gemini-3.8-flash` again, which was overloaded before
+- [x] Repeat it with the agent: 14 of 14 right and 12 of 12 pages, up from 8 and 7. Typically 6.5 s
+- [x] Try `gemini-3.8-flash` again. No answers: first overloaded, then Google refused every call, because the free tier allows only 20 requests a day for this model (seen on 2026-12-25). `gemini-3.5-flash-lite` stays, with 500 a day
 
 **Done when:** a results table is in the README, including what went wrong.
 
@@ -68,25 +68,27 @@ With either option, the page says that DocChat is for adults and for professiona
 - [x] Write the GitHub Actions workflow that publishes the page to `https://nethaji-moorthi.github.io/docchat/`. It is started by hand from `main`, so a merge does not publish a page before its server is ready. It has not run yet
 - [x] Add the region rule from the decision above, and the note about age and use. The server refuses uploads, questions, summaries and searches with status 451, and the page explains why
 - [x] Check the production build in a browser at `/docchat/` with the API on another address, once with the time zone of India and once of London. All 77 backend and 34 frontend tests pass
-- [ ] Commit and push, each after approval
+- [x] Commit and push, each after approval. Pull request #6 passed both test runs on GitHub
 
 **Done when:** the production build works from the `/docchat/` address on the PC.
 
 **Limit of the region rule:** it uses the time zone of the browser, because neither Render nor Cloudflare promises a header with the visitor's country. A visitor who changes the time zone gets through. Step 5 checks whether a trustworthy country header exists, which `VISITOR_COUNTRY_HEADER` would then add.
 
 ## Step 3: Set up production
-- [ ] You turn off **Auto-Deploy** on Render
-- [ ] You copy the connection details of the Neon `production` branch into Render: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`
-- [ ] You add `ALLOWED_ORIGINS` (`https://nethaji-moorthi.github.io`, without `/docchat/`) and `GEMINI_CHAT_MODEL`, but **not** the Gemini key
-- [ ] You choose **GitHub Actions** as the source under Settings, Pages
+- [x] You turn off **Auto-Deploy** on Render
+- [x] You copy the connection details of the Neon `production` branch into Render: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`
+- [x] You add `ALLOWED_ORIGINS` (`https://nethaji-moorthi.github.io`, without `/docchat/`) and `GEMINI_CHAT_MODEL`, but **not** the Gemini key
+- [x] You choose **GitHub Actions** as the source under Settings, Pages
 
 **Done when:** all settings are in place and the live site is still the old version.
 
 ## Step 4: Merge and deploy
-- [ ] Merge the pull requests in order, each after its tests pass and after approval
-- [ ] Deploy once on Render. The tables are created when the app starts
-- [ ] Start the workflow **Publish the page** on GitHub, after the server runs the new version
-- [ ] Check that the page opens, wakes the server and says that AI is not configured
+- [x] Merge the pull requests in order, each after its tests pass and after approval. `main` has exactly the tested files
+- [x] Deploy once on Render. The tables are created when the app starts. The first try failed because `DB_URL` contained the user name and password; it must hold only the host and database name
+- [x] Check the live server without a key: the database answers, chat says that AI is not configured, other websites are refused, and so are questions with a London time zone
+- [x] Change the database password of production and `dev`, because the old one appeared in an error message
+- [x] Start the workflow **Publish the page** on GitHub, after the server runs the new version
+- [x] Check that the page opens, wakes the server and says that AI is not configured. Checked in a real browser at three widths, and with a London time zone
 
 **Done when:** the public page and server run the new version, still without a key.
 

@@ -47,21 +47,22 @@ Four of the questions have no answer in the documents, and both versions said so
 
 ### A harder test: a long document with similar pages
 
-14 questions about a made-up 20-page manual with 20 similar machines. Only the top of each page names the machine. One run each, on the same day and with the same model.
+14 questions about a made-up 20-page manual with 20 similar machines. Only the top of each page names the machine. One run each on 25 December 2026, with the same model.
 
 | | Right | Said "not found" | Found the page but did not name the machine | Wrong fact |
 |---|---|---|---|---|
 | Fixed search, 5 chunks of 500 tokens | 6 | 6 | 2 | 0 |
-| Agent, 5 chunks of 500 tokens (default) | 8 | 5 | 1 | 0 |
+| Agent, 5 chunks of 500 tokens | 8 | 5 | 1 | 0 |
 | Fixed search, 10 chunks of 250 tokens | 6 | 1 | 3 | 4 |
 | Agent, 10 chunks of 250 tokens | 6 | 5 | 2 | 1 |
 | **Fixed search, 500 tokens, page title in every chunk** | **13** | 1 | 0 | 0 |
+| **Agent, 500 tokens, page title in every chunk (default)** | **14** | 0 | 0 | 0 |
 
-**What went wrong at first:** when a page was cut into chunks, the lower chunks no longer said what the page was about. Smaller chunks did not help and led to wrong facts. DocChat now repeats the page's title in every chunk, which raised the fixed search from 6 to 13 of 14. The agent has not been measured with titles yet.
+**What went wrong at first:** when a page was cut into chunks, the lower chunks no longer said what the page was about. Smaller chunks did not help and led to wrong facts. DocChat now repeats the page's title in every chunk, which raised the fixed search from 6 to 13 of 14 and the agent from 8 to 14.
 
 **What to keep in mind:** the titles were added because of this test and checked with the same questions, and every page of this manual starts with a clear title. Expect less from documents without titles.
 
-**Known weakness:** a search for an exact code, such as a part number, can still miss, because embeddings compare meaning and not spelling.
+**Known weakness:** a search for an exact code, such as a part number, can still miss, because embeddings compare meaning and not spelling. The fixed search missed one. The agent found it by searching for the code alone, but one run does not show that it always will.
 
 The questions, documents and answers are in `evaluation/`. With the backend running, `node evaluation/run.mjs my-run` repeats the test. It asks 22 questions, so raise `docchat.visitor.questions-per-day` first.
 
