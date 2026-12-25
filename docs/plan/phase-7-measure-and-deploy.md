@@ -49,14 +49,14 @@ With either option, the page says that DocChat is for adults and for professiona
 
 - [x] You check that the questions are fair
 - [x] Record for each: was the right page found, is the answer right, is the right page cited, and how long did it take
-- [x] Run the agent and the fixed search: both 20 of 20 right and 16 of 16 pages, typically 6.5 s for the agent and 1.9 s for the fixed search
+- [x] Run the agent and the fixed search: both 20 of 20 right and 16 of 16 pages, with a median of 5.9 s for the agent and 1.9 s for the fixed search
 - [x] Read all 40 answers. One rule was too strict ("one-year" against "one year"), so it was corrected and the saved answers scored again
 - [x] Decided 2026-12-25: the agent stays the default for now. This test is too easy to separate the two on accuracy, and it has no "list my files" or summary questions, where the agent did better in Phase 5
 - [x] Compare chunks of 500 tokens with 250 tokens on a long document (20 similar pages, 14 questions, `evaluation/questions-long.json`). Right answers with 500 tokens: fixed search 6, agent 8. With 250 tokens: 6 and 6, plus 5 wrong facts where 500 tokens gave none. 500 stays
 - [x] Make chunk size and number of results settings (`docchat.search.*`), all 52 backend tests pass
 - [x] Repeat the page's title in every later chunk of that page. Cause of most mistakes: lower chunks say only "this machine". All 53 backend tests pass
 - [x] Repeat the long test with the titles, fixed search: 13 of 14 right, up from 6, and no wrong facts. The miss is a search for an exact part number
-- [x] Repeat it with the agent: 14 of 14 right and 12 of 12 pages, up from 8 and 7. Typically 6.5 s
+- [x] Repeat it with the agent: 14 of 14 right and 12 of 12 pages, up from 8 and 7. Median 6.3 s
 - [x] Try `gemini-3.8-flash` again. No answers: first overloaded, then Google refused every call, because the free tier allows only 20 requests a day for this model (seen on 2026-12-25). `gemini-3.5-flash-lite` stays, with 500 a day
 
 **Done when:** a results table is in the README, including what went wrong.
@@ -77,7 +77,7 @@ With either option, the page says that DocChat is for adults and for professiona
 ## Step 3: Set up production
 - [x] You turn off **Auto-Deploy** on Render
 - [x] You copy the connection details of the Neon `production` branch into Render: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`
-- [x] You add `ALLOWED_ORIGINS` (`https://nethaji-moorthi.github.io`, without `/docchat/`) and `GEMINI_CHAT_MODEL`, but **not** the Gemini key
+- [x] You add `ALLOWED_ORIGINS` (`https://nethaji-moorthi.github.io`, without `/docchat/`) and `GEMINI_CHAT_MODEL` (`gemini-3.5-flash-lite`), but **not** the Gemini key
 - [x] You choose **GitHub Actions** as the source under Settings, Pages
 
 **Done when:** all settings are in place and the live site is still the old version.

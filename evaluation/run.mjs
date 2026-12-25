@@ -115,7 +115,8 @@ function report(results) {
   const times = results.map((r) => r.result.seconds).sort((a, b) => a - b);
   console.log(`\nRight answers: ${count(results, (r) => r.result.right)}`);
   console.log(`Right page cited: ${count(answerable, (r) => r.result.cited)}`);
-  console.log(`Middle time: ${times[times.length >> 1].toFixed(1)} s`);
+  const median = (times[(times.length - 1) >> 1] + times[times.length >> 1]) / 2;
+  console.log(`Median time: ${median.toFixed(1)} s`);
 }
 
 if (process.argv[2] === '--check') {
