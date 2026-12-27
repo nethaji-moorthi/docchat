@@ -58,16 +58,16 @@ The recording joins the top of the README in Step 3. The full accuracy tables mo
 | 1:10 | The accuracy table, and the jump from 8 to 14 of 14 |
 | 1:25 | Where to find the code |
 
-- [ ] You record it, for example with the Xbox Game Bar of Windows (**Win+G**)
-- [ ] Check that no other window, notification, email address or key is visible
-- [ ] Add captions or a transcript
-- [ ] Link it in the README
+- [x] You record it, for example with the Xbox Game Bar of Windows (**Win+G**)
+- [x] Check that no other window, notification, email address or key is visible: the first seconds with bookmarks and the browser bar are cut from the public copy
+- [x] Add captions and a transcript, because the recording has no sound
+- [x] Link it in the README. The video is part of the page: `frontend/public/docchat-demo.mp4`, 2 minutes, 2 MB
 
 **Done when:** the recording makes sense without sound.
 
 ## Step 4: Page for visitors who cannot use DocChat
-- [ ] Link the recording and the code in the "not offered in your region" notice
-- [ ] Update the test for that notice
+- [x] Link the recording and the code in the "not offered in your region" notice
+- [x] Update the test for that notice
 - [ ] Publish the page again, after approval
 
 **Done when:** a visitor with a London time zone can watch the recording.

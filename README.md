@@ -2,7 +2,7 @@
 
 Upload a document, ask questions about it, and see the page each answer came from.
 
-**[Try DocChat](https://nethaji-moorthi.github.io/docchat/)**. The free server sleeps when nobody uses it, so the first visit can take about two minutes. It is not offered in the EEA, Switzerland or the UK ([why](#who-can-use-it)).
+**[Try DocChat](https://nethaji-moorthi.github.io/docchat/)** or **[watch the 2-minute demo](https://nethaji-moorthi.github.io/docchat/docchat-demo.mp4)** ([captions as text](docs/demo-script.md)). The free server sleeps when nobody uses it, so the first visit can take about two minutes. It is not offered in the EEA, Switzerland or the UK ([why](#who-can-use-it)).
 
 ![DocChat compares the refund times of two shops. It shows the searches it made, the answer, and links to the page of each source.](docs/images/photo-and-scan.png)
 
