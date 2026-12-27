@@ -1,6 +1,6 @@
 # Phase 8: Showcase
 
-**Status:** in progress, approved on 2026-12-25. [Back to the plan](README.md)
+**Status:** done on 2026-12-27. [Back to the plan](README.md)
 
 **Goal:** somebody with two minutes understands what DocChat does, how it works and how well, even if the live site is asleep or not offered in their region.
 
@@ -68,7 +68,7 @@ The recording joins the top of the README in Step 3. The full accuracy tables mo
 ## Step 4: Page for visitors who cannot use DocChat
 - [x] Link the recording and the code in the "not offered in your region" notice
 - [x] Update the test for that notice
-- [ ] Publish the page again, after approval
+- [x] Publish the page again, after approval: live since 2026-12-27, and the video plays for a London time zone
 
 **Done when:** a visitor with a London time zone can watch the recording.
 
@@ -76,7 +76,7 @@ The recording joins the top of the README in Step 3. The full accuracy tables mo
 This is a separate repository, with its own commit and push.
 
 - [x] Add a DocChat card in the Projects section, in the existing style, with links to the live site and the code
-- [ ] Add the link to the recording once it exists
+- [x] Add the link to the recording: live since 2026-12-27
 - [x] Change the heading "Featured Project" to "Featured Projects"
 - [x] Add Spring AI and RAG to the skills
 - [x] Check it at phone, tablet and desktop widths: nothing cut off from 320 to 1920 px
@@ -85,9 +85,9 @@ This is a separate repository, with its own commit and push.
 **Done when:** the card is live, and every link on it works.
 
 ## Step 6: GitHub page of the project
-- [ ] You add the live address and topics such as `spring-ai`, `rag`, `pgvector` and `angular` beside the description
+- [x] You add the live address and topics such as `spring-ai`, `rag`, `pgvector` and `angular` beside the description
 - [x] You decide on a license: MIT, chosen 2026-12-27
-- [ ] You pin the repository on your GitHub profile
+- [x] You pin the repository on your GitHub profile
 
 **Done when:** the project explains itself from your GitHub profile.
 
