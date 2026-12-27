@@ -32,6 +32,8 @@ describe('App', () => {
       'not offered in your region',
     );
     expect(page.querySelector('main')).toBeNull();
+    const links = [...page.querySelectorAll('[role=status] a')].map((a) => a.getAttribute('href'));
+    expect(links).toEqual(['docchat-demo.mp4', 'https://github.com/nethaji-moorthi/docchat']);
     expect(page.textContent).toContain('For adults (18+) and professional use only.');
     expect(api.documents).not.toHaveBeenCalled();
   });

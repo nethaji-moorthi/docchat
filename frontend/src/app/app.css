@@ -35,6 +35,10 @@ header p {
   max-width: 38rem;
 }
 
+.notice p {
+  margin: 0.75rem 0 0;
+}
+
 .notice progress {
   display: block;
   width: 100%;

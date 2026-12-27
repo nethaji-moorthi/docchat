@@ -1,14 +1,21 @@
-# DocChat in 90 seconds
+# DocChat in two minutes
 
-The words of the demo recording, for people who watch without sound.
+The captions of the demo video, for people who prefer to read. The video has no sound.
 
-| Time | On the screen | Spoken |
-|---|---|---|
-| 0:00 | The empty page | This is DocChat. You upload a document, ask questions about it, and see exactly where each answer came from. |
-| 0:10 | Click **Try the sample handbook** | I start with the handbook of a made-up bike shop. DocChat splits it into passages and stores the meaning of each one. |
-| 0:20 | Ask "How long until I get my money back?" | The handbook never says "money back". It says that the amount is "credited". The search compares meaning, so it still finds it. |
-| 0:35 | Click the source link | Fourteen days, and here is the passage on page three. The page number comes from the database, so the model cannot make it up. |
-| 0:45 | Upload `garden-scan.pdf`, then ask "Which shop pays refunds faster, Sunrise Bikes or Greenfield Garden Tools?" | The second file contains a scanned page. The model chooses its own steps, and the page shows each one. The answer cites both files. |
-| 1:05 | Ask "What is the capital of France?" | The model knows this, but the documents do not say it. So it tells me that instead of answering from memory. |
-| 1:13 | The accuracy tables on GitHub | I also measured it. On a long manual it first got 8 of 14 right. I found the cause, fixed it, and got 14 of 14. It is a small test, but it showed me what to repair. |
-| 1:26 | The README | It is built with Spring Boot, Spring AI, Postgres and Angular. The code is on GitHub. |
+| Time | Caption |
+|---|---|
+| 0:00 | DocChat answers questions about your documents and shows where each answer came from. |
+| 0:06 | I start with the sample: the handbook of a made-up bike shop. |
+| 0:10 | Ask for a summary. DocChat lists the files, reads this one in full, and shows each step it takes. |
+| 0:24 | A question about one fact. The answer links to its source: page 1 of the handbook. |
+| 0:36 | The handbook says nothing about renting, so DocChat says that it could not find it. |
+| 0:47 | Now a real document: a 32-page financial report. Processing took about 75 seconds, shortened here. |
+| 0:57 | A short summary of the report. |
+| 1:07 | One fact from the report, with the page it came from. |
+| 1:18 | A harder question. The model chooses its own steps, and here it searches four times. |
+| 1:27 | It says that the figure covers only the first half of the year, and cites page 18. |
+| 1:34 | The share price is not in the report, so DocChat says so instead of guessing. |
+| 1:44 | You can delete documents and chats at any time. After 24 hours it happens automatically. |
+| 1:51 | Built with Spring Boot, Spring AI, Gemini, Postgres and Angular. Code: github.com/nethaji-moorthi/docchat |
+
+The video is a shortened screen recording of the live site. Waiting times are cut, and so is one question that had to be sent again because the AI model was busy.
