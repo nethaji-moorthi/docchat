@@ -75,10 +75,12 @@ The recording joins the top of the README in Step 3. The full accuracy tables mo
 ## Step 5: Portfolio site
 This is a separate repository, with its own commit and push.
 
-- [ ] Add a DocChat card in the Projects section, in the existing style, with links to the live site, the recording and the code
-- [ ] Change the heading "Featured Project" to "Featured Projects"
-- [ ] Add Spring AI and RAG to the skills
-- [ ] Check it at phone, tablet and desktop widths
+- [x] Add a DocChat card in the Projects section, in the existing style, with links to the live site and the code
+- [ ] Add the link to the recording once it exists
+- [x] Change the heading "Featured Project" to "Featured Projects"
+- [x] Add Spring AI and RAG to the skills
+- [x] Check it at phone, tablet and desktop widths: nothing cut off from 320 to 1920 px
+- [x] Commit and push, each after approval: live since 2026-12-25
 
 **Done when:** the card is live, and every link on it works.
 
