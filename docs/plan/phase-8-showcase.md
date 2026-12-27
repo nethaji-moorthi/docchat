@@ -86,7 +86,7 @@ This is a separate repository, with its own commit and push.
 
 ## Step 6: GitHub page of the project
 - [ ] You add the live address and topics such as `spring-ai`, `rag`, `pgvector` and `angular` beside the description
-- [ ] You decide on a license. Without one, others may read the code but not reuse it
+- [x] You decide on a license: MIT, chosen 2026-12-27
 - [ ] You pin the repository on your GitHub profile
 
 **Done when:** the project explains itself from your GitHub profile.
