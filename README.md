@@ -147,3 +147,7 @@ mvn verify
 cd frontend
 npx ng test --watch=false
 ```
+
+## License
+
+[MIT](LICENSE)
